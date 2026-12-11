@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -94,8 +95,11 @@ func (s *Server) scopeMiddleware() mcp.Middleware {
 			k, ok := auth.Principal(ctx)
 			switch method {
 			case "tools/list":
+				if !ok {
+					return nil, errors.New("UNAUTHORIZED: authentication required")
+				}
 				res, err := next(ctx, method, req)
-				if err != nil || !ok {
+				if err != nil {
 					return res, err
 				}
 				listRes, isList := res.(*mcp.ListToolsResult)

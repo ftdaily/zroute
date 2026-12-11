@@ -674,3 +674,151 @@ func TestAll44ToolsSmoke(t *testing.T) {
 	}
 	_ = bytes.NewReader(nil)
 }
+
+func TestMCPServerToolsListRejectsUnauthenticatedDirectCall(t *testing.T) {
+	srv, err := New(Options{
+		CatalogPath: "../../../contracts/mcp/tools.json",
+		Auth:        auth.Service{Store: mockAuthStore{}},
+	})
+	if err != nil {
+		t.Fatalf("mcp.New failed: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	clientTransport, serverTransport := mcp.NewInMemoryTransports()
+	serverSess, err := srv.MCPServer().Connect(ctx, serverTransport, nil)
+	if err != nil {
+		t.Fatalf("server Connect failed: %v", err)
+	}
+	t.Cleanup(func() { _ = serverSess.Close() })
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "direct-unauth", Version: "1.0.0"}, nil)
+	clientSess, err := client.Connect(ctx, clientTransport, nil)
+	if err != nil {
+		t.Fatalf("client Connect failed: %v", err)
+	}
+	t.Cleanup(func() { _ = clientSess.Close() })
+
+	_, err = clientSess.ListTools(ctx, &mcp.ListToolsParams{})
+	if err == nil {
+		t.Fatal("expected ListTools without auth.Principal to fail, got nil error")
+	}
+	if !strings.Contains(err.Error(), "UNAUTHORIZED") {
+		t.Fatalf("expected UNAUTHORIZED error, got %v", err)
+	}
+}
+
+type sessionHeaderRoundTripper struct {
+	token   string
+	session string
+	base    http.RoundTripper
+}
+
+func (rt sessionHeaderRoundTripper) RoundTrip(r *http.Request) (*http.Response, error) {
+	r2 := r.Clone(r.Context())
+	if rt.token != "" {
+		r2.Header.Set("Authorization", "Bearer "+rt.token)
+	}
+	if rt.session != "" {
+		r2.Header.Set("X-ZRoute-Session-Id", rt.session)
+	}
+	return rt.base.RoundTrip(r2)
+}
+
+func TestMCPCCRRetrieveCrossTenantAndCrossSessionIsolation(t *testing.T) {
+	rec := &recovery.Store{
+		Artifacts: recovery.NewMemoryArtifacts(),
+		State:     recovery.NewMemoryState(),
+		TTL:       time.Minute,
+	}
+	secretContent := "tenant-alpha confidential tool output"
+	ref, err := rec.Save(context.Background(), "tenant-alpha", "session-alpha", []byte(secretContent))
+	if err != nil {
+		t.Fatalf("rec.Save failed: %v", err)
+	}
+
+	tokAlpha := "zrt-alpha"
+	tokBeta := "zrt-beta"
+	store := mockAuthStore{keys: map[[32]byte]auth.Key{
+		sha256.Sum256([]byte(tokAlpha)): {
+			ID:       "tenant-alpha",
+			Status:   "active",
+			Revision: 1,
+			Scopes:   []string{"read:compression"},
+		},
+		sha256.Sum256([]byte(tokBeta)): {
+			ID:       "tenant-beta",
+			Status:   "active",
+			Revision: 1,
+			Scopes:   []string{"read:compression"},
+		},
+	}}
+
+	srv, err := New(Options{
+		CatalogPath: "../../../contracts/mcp/tools.json",
+		Auth:        auth.Service{Store: store},
+		Recovery:    rec,
+	})
+	if err != nil {
+		t.Fatalf("mcp.New failed: %v", err)
+	}
+
+	ts := httptest.NewServer(srv.StreamHandler())
+	t.Cleanup(func() {
+		ts.CloseClientConnections()
+		ts.Close()
+	})
+
+	callCCR := func(token, sessionID string) *mcp.CallToolResult {
+		t.Helper()
+		client := mcp.NewClient(&mcp.Implementation{Name: "isolation-test", Version: "1.0.0"}, nil)
+		httpClient := &http.Client{
+			Transport: sessionHeaderRoundTripper{token: token, session: sessionID, base: http.DefaultTransport},
+		}
+		sess, err := client.Connect(context.Background(), &mcp.StreamableClientTransport{
+			Endpoint:   ts.URL,
+			HTTPClient: httpClient,
+		}, nil)
+		if err != nil {
+			t.Fatalf("client.Connect failed: %v", err)
+		}
+		defer sess.Close()
+		res, err := sess.CallTool(context.Background(), &mcp.CallToolParams{
+			Name:      "omniroute_ccr_retrieve",
+			Arguments: map[string]any{"hash": ref, "mode": "full"},
+		})
+		if err != nil {
+			t.Fatalf("CallTool failed with protocol error: %v", err)
+		}
+		return res
+	}
+
+	// 1. Cross-tenant: tenant-beta with session-alpha -> NOT_FOUND
+	resBeta := callCCR(tokBeta, "session-alpha")
+	if !resBeta.IsError {
+		t.Fatal("expected IsError=true for cross-tenant retrieval")
+	}
+	if txt := resBeta.Content[0].(*mcp.TextContent).Text; !strings.Contains(txt, "NOT_FOUND") {
+		t.Fatalf("expected NOT_FOUND for cross-tenant retrieval, got %s", txt)
+	}
+
+	// 2. Cross-session: tenant-alpha with session-beta -> NOT_FOUND
+	resWrongSess := callCCR(tokAlpha, "session-beta")
+	if !resWrongSess.IsError {
+		t.Fatal("expected IsError=true for cross-session retrieval")
+	}
+	if txt := resWrongSess.Content[0].(*mcp.TextContent).Text; !strings.Contains(txt, "NOT_FOUND") {
+		t.Fatalf("expected NOT_FOUND for cross-session retrieval, got %s", txt)
+	}
+
+	// 3. Matching tenant-alpha + session-alpha -> succeeds with verbatim content
+	resOK := callCCR(tokAlpha, "session-alpha")
+	if resOK.IsError {
+		t.Fatalf("expected IsError=false for owner retrieval, got %s", resOK.Content[0].(*mcp.TextContent).Text)
+	}
+	if txt := resOK.Content[0].(*mcp.TextContent).Text; !strings.Contains(txt, secretContent) {
+		t.Fatalf("expected verbatim content %q, got %s", secretContent, txt)
+	}
+}

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use std::future::Future;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -100,16 +100,51 @@ fn semantic_error_status(err: SemanticError) -> Status {
     }
 }
 
+/// UID of the current process, read stdlib-only from `/proc/self`.
+fn current_euid() -> std::io::Result<u32> {
+    Ok(std::fs::metadata("/proc/self")?.uid())
+}
+
+/// Decide whether an existing socket parent directory must be tightened to
+/// `0700` (`Ok(true)`), left alone (`Ok(false)`), or rejected.
+///
+/// Owned by the current user: tighten whenever the mode is not exactly
+/// `0700`. Owned by someone else: only acceptable with no group/other
+/// permissions at all (e.g. a root-owned `0700`/`0500` directory); any
+/// group/other access bits are refused because the socket's privacy then
+/// cannot be guaranteed by its owner.
+fn validate_parent_dir_policy(
+    owner_uid: u32,
+    my_uid: u32,
+    mode: u32,
+) -> std::io::Result<bool> {
+    if owner_uid == my_uid {
+        return Ok((mode & 0o777) != 0o700);
+    }
+    if (mode & 0o077) != 0 {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "socket parent directory is not owned by current user and has permissive mode",
+        ));
+    }
+    Ok(false)
+}
+
 /// Prepare the socket parent directory (0700) and remove any stale socket.
 fn prepare_socket_path(socket: &Path) -> std::io::Result<()> {
     if let Some(parent) = socket.parent()
         && !parent.as_os_str().is_empty()
     {
-        // Only tighten permissions on a directory we created: an existing
-        // shared parent (e.g. /tmp in tests) must be left alone.
-        let existed = parent.exists();
-        std::fs::create_dir_all(parent)?;
-        if !existed {
+        if parent.exists() {
+            // Existing parent: apply the ownership/mode policy. Owned dirs
+            // are tightened to 0700; unowned permissive dirs (e.g. /tmp
+            // being used directly as the socket parent) are rejected.
+            let meta = std::fs::metadata(parent)?;
+            if validate_parent_dir_policy(meta.uid(), current_euid()?, meta.mode())? {
+                std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700))?;
+            }
+        } else {
+            std::fs::create_dir_all(parent)?;
             std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700))?;
         }
     }
@@ -377,5 +412,66 @@ mod tests {
             request_id: "req-1".to_string()
         }))
         .is_ok());
+    }
+
+    #[test]
+    fn prepare_socket_path_tightens_owned_existing_dir_to_0700() {
+        let dir = std::env::temp_dir().join(format!(
+            "zroute-prepare-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("system time must be after UNIX_EPOCH")
+                .as_nanos()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("failed to create temp dir");
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755))
+            .expect("failed to set temp dir to 0755");
+        assert_eq!(
+            std::fs::metadata(&dir).unwrap().mode() & 0o777,
+            0o755,
+            "precondition: temp dir must start at 0755"
+        );
+
+        let socket = dir.join("dataplane.sock");
+        prepare_socket_path(&socket).expect("prepare_socket_path must succeed");
+
+        assert_eq!(
+            std::fs::metadata(&dir).unwrap().mode() & 0o777,
+            0o700,
+            "owned existing parent dir must be tightened to 0700"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn prepare_socket_path_rejects_unowned_permissive_dir() {
+        // Policy-level: uid 0-owned, uid 1000 caller, /tmp-like 0o1777 mode.
+        let err = validate_parent_dir_policy(0, 1000, 0o1777).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
+
+        // Policy-level sanity for the accept/tighten branches.
+        assert!(
+            validate_parent_dir_policy(1000, 1000, 0o755).unwrap(),
+            "owned non-0700 must tighten"
+        );
+        assert!(
+            !validate_parent_dir_policy(1000, 1000, 0o700).unwrap(),
+            "owned 0700 must be left alone"
+        );
+        assert!(
+            !validate_parent_dir_policy(0, 1000, 0o700).unwrap(),
+            "unowned without group/other bits must be accepted as-is"
+        );
+
+        // End-to-end (non-root only): /tmp is root-owned and world-writable,
+        // so using it directly as the socket parent must be refused.
+        // Skipped when running as root, where /tmp would be "owned".
+        if current_euid().expect("current_euid must succeed") != 0 {
+            let err = prepare_socket_path(Path::new("/tmp/zroute-unowned-test.sock"))
+                .expect_err("/tmp as socket parent must be rejected for non-root");
+            assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
+        }
     }
 }
