@@ -1,0 +1,147 @@
+# Local full-stack development infrastructure for ZRoute (Phase 6).
+# Pure Repo Start: no production snapshots, no VPS connections, placeholder credentials only.
+# Boot order: postgres + valkey-cache + valkey-state + garage -> migrate (goose Up) -> dataplane (UDS 0600) -> gateway.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: zroute-dev-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-zroute}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zroute-dev-placeholder}
+      POSTGRES_DB: ${POSTGRES_DB:-zroute}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - zroute_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-zroute} -d $${POSTGRES_DB:-zroute}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Logical Valkey instance 1: response & embedding cache (LFU eviction permitted)
+  valkey-cache:
+    image: valkey/valkey:9-alpine
+    container_name: zroute-dev-valkey-cache
+    command: ["valkey-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lfu", "--save", ""]
+    ports:
+      - "127.0.0.1:${VALKEY_CACHE_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Logical Valkey instance 2: security/auth/quota/affinity/recovery state (noeviction)
+  valkey-state:
+    image: valkey/valkey:9-alpine
+    container_name: zroute-dev-valkey-state
+    command: ["valkey-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${VALKEY_STATE_PORT:-6380}:6379"
+    volumes:
+      - zroute_valkey_state:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Local object storage for cold log archives (logs/) and ADR-018 recovery (recovery/)
+  garage:
+    image: dxflrs/garage:v1.0.1
+    container_name: zroute-dev-garage
+    ports:
+      - "127.0.0.1:${GARAGE_S3_PORT:-3900}:3900"
+      - "127.0.0.1:${GARAGE_ADMIN_PORT:-3903}:3903"
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - zroute_garage_meta:/var/lib/garage/meta
+      - zroute_garage_data:/var/lib/garage/data
+
+  # Idempotent schema migration from zero via goose Up
+  migrate:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.gateway
+    image: zroute-gateway:local
+    container_name: zroute-dev-migrate
+    command: ["--migrate"]
+    environment:
+      ZROUTE_POSTGRES_DSN: ${ZROUTE_POSTGRES_DSN:-postgres://zroute:zroute-dev-placeholder@postgres:5432/zroute?sslmode=disable}
+      ZROUTE_MIGRATIONS_DIR: /etc/zroute/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # Rust dataplane serving gRPC over UDS (0600)
+  dataplane:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.dataplane
+    image: zroute-dataplane:local
+    container_name: zroute-dev-dataplane
+    environment:
+      ZROUTE_DATAPLANE_SOCKET: /run/zroute/dataplane.sock
+    volumes:
+      - zroute_run:/run/zroute
+    restart: unless-stopped
+
+  # Go gateway (waits for PG/Valkey/migrate/dataplane, performs ContractMajor==1 handshake)
+  gateway:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.gateway
+    image: zroute-gateway:local
+    container_name: zroute-dev-gateway
+    environment:
+      ZROUTE_LISTEN_ADDR: ${ZROUTE_LISTEN_ADDR:-0.0.0.0:20128}
+      ZROUTE_ADMIN_TOKEN: ${ZROUTE_ADMIN_TOKEN:-zroute-dev-admin-token-placeholder}
+      ZROUTE_ENCRYPTION_KEY: ${ZROUTE_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      ZROUTE_POSTGRES_DSN: ${ZROUTE_POSTGRES_DSN:-postgres://zroute:zroute-dev-placeholder@postgres:5432/zroute?sslmode=disable}
+      ZROUTE_VALKEY_CACHE_ADDR: ${ZROUTE_VALKEY_CACHE_ADDR:-valkey-cache:6379}
+      ZROUTE_VALKEY_STATE_ADDR: ${ZROUTE_VALKEY_STATE_ADDR:-valkey-state:6379}
+      ZROUTE_DATAPLANE_SOCKET: ${ZROUTE_DATAPLANE_SOCKET:-/run/zroute/dataplane.sock}
+      ZROUTE_REGISTRY_DIR: /etc/zroute/providers
+      ZROUTE_ALLOW_LOCAL_UPSTREAM: ${ZROUTE_ALLOW_LOCAL_UPSTREAM:-true}
+      ZROUTE_LOG_LEVEL: ${ZROUTE_LOG_LEVEL:-info}
+      ZROUTE_S3_ENDPOINT: ${ZROUTE_S3_ENDPOINT:-http://garage:3900}
+      ZROUTE_S3_REGION: ${ZROUTE_S3_REGION:-garage}
+      ZROUTE_S3_BUCKET: ${ZROUTE_S3_BUCKET:-zroute-archives}
+      ZROUTE_S3_ACCESS_KEY: ${ZROUTE_S3_ACCESS_KEY:-}
+      ZROUTE_S3_SECRET_KEY: ${ZROUTE_S3_SECRET_KEY:-}
+    ports:
+      - "127.0.0.1:${ZROUTE_PORT:-20128}:20128"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - zroute_run:/run/zroute
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey-cache:
+        condition: service_healthy
+      valkey-state:
+        condition: service_healthy
+      garage:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+      dataplane:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "/zroute", "--healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  zroute_pg_data:
+  zroute_valkey_state:
+  zroute_garage_meta:
+  zroute_garage_data:
+  zroute_run:

@@ -1,0 +1,13 @@
+*
+!dist/
+!dist/zroute
+!dist/zroute-dataplane
+!contracts/
+!contracts/mcp/
+!contracts/mcp/tools.json
+!contracts/registry/
+!contracts/registry/providers/
+!db/
+!db/migrations/
+!deploy/
+!deploy/dataplane-libs/

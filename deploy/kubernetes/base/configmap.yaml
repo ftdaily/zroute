@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zroute-config
+  namespace: zroute
+data:
+  ZROUTE_LISTEN_ADDR: "0.0.0.0:20128"
+  ZROUTE_DATAPLANE_SOCKET: "/run/zroute/dataplane.sock"
+  ZROUTE_REGISTRY_DIR: "/etc/zroute/providers"
+  ZROUTE_MIGRATIONS_DIR: "/etc/zroute/migrations"
+  ZROUTE_LOG_LEVEL: "info"
+  ZROUTE_S3_REGION: "garage"
+  ZROUTE_S3_BUCKET: "zroute-archives"
+  # Placeholder endpoints — replace per cluster before any real apply:
+  ZROUTE_VALKEY_CACHE_ADDR: "valkey-cache.zroute.svc.cluster.local:6379"
+  ZROUTE_VALKEY_STATE_ADDR: "valkey-state.zroute.svc.cluster.local:6379"
+  ZROUTE_S3_ENDPOINT: "http://garage.zroute.svc.cluster.local:3900"

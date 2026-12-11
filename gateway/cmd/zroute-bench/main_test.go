@@ -1,0 +1,8 @@
+package main
+
+import("bytes";"context";"encoding/json";"net";"os";"path/filepath";"testing";"google.golang.org/grpc";pb "zroute/gateway/internal/dataplane/dataplanev1")
+type benchDP struct{pb.UnimplementedDataplaneServer}
+func(benchDP)Handshake(context.Context,*pb.HandshakeRequest)(*pb.HandshakeResponse,error){return &pb.HandshakeResponse{ContractMajor:1,Capabilities:[]pb.Capability{pb.Capability_CAPABILITY_TOKENIZER,pb.Capability_CAPABILITY_COMPRESSION}},nil}
+func(benchDP)CountTokens(_ context.Context,r *pb.CountTokensRequest)(*pb.CountTokensResponse,error){var n uint32;counts:=[]uint32{};for _,text:=range r.Texts{v:=uint32(len(text));counts=append(counts,v);n+=v};return &pb.CountTokensResponse{Counts:counts,TotalTokens:n,Estimated:true},nil}
+func(benchDP)Compress(_ context.Context,r *pb.CompressRequest)(*pb.CompressResponse,error){return &pb.CompressResponse{Body:r.Body,Outcome:pb.Outcome_OUTCOME_PASSTHROUGH_UNSUPPORTED},nil}
+func TestBenchUDSJSON(t *testing.T){dir:=t.TempDir();path:=filepath.Join(dir,"dp.sock");l,err:=net.Listen("unix",path);if err!=nil{t.Fatal(err)};s:=grpc.NewServer();pb.RegisterDataplaneServer(s,benchDP{});go s.Serve(l);defer s.Stop();fixture:=filepath.Join(dir,"request.json");os.WriteFile(fixture,[]byte(`{"messages":[{"role":"tool","content":"long output"}]}`),0600);var out bytes.Buffer;if err=run([]string{"--socket",path,"--fixture",fixture},&out);err!=nil{t.Fatal(err)};var rows []metric;if json.Unmarshal(out.Bytes(),&rows)!=nil||len(rows)!=8{t.Fatal(out.String())};for _,row:=range rows{if row.Before==nil||row.After==nil||row.Delta==nil||*row.Delta!=0{t.Fatal(row)}}}

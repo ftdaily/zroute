@@ -1,0 +1,13 @@
+[Unit]
+Description=ZRoute Gateway Socket Proxy (idle exit 15 min)
+Requires=zroute-gateway.socket
+Requires=zroute-gateway-backend.service
+After=zroute-gateway.socket
+# Note: Do NOT add After=zroute-gateway-backend.service (backend uses BindsTo= this proxy).
+
+[Service]
+Type=simple
+TimeoutStartSec=60
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 50); do ZROUTE_LISTEN_ADDR=127.0.0.1:20138 /usr/local/bin/zroute --healthcheck >/dev/null 2>&1 && exit 0; sleep 0.2; done; exit 1'
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=15min 127.0.0.1:20138
+Restart=no

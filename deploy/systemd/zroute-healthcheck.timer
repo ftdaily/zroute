@@ -1,0 +1,10 @@
+[Unit]
+Description=Run ZRoute Gateway Asleep-Skip Healthcheck every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+Unit=zroute-healthcheck.service
+
+[Install]
+WantedBy=timers.target

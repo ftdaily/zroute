@@ -1,0 +1,45 @@
+# Go
+/gateway/bin/
+/dist/
+/deploy/dataplane-libs/
+*.test
+*.out
+coverage.*
+
+# Rust
+/dataplane/target/
+**/*.rs.bk
+
+# Secrets & databases
+.env
+.env.*
+!.env.example
+!deploy/.env.dev.example
+deploy/.env.dev
+*.pem
+*.key
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+
+# Runtime
+*.sock
+*.pid
+/tmp/
+*.ndjson.zst
+/harness/fixtures/raw/
+*.raw.json
+
+# Editors & OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Tooling caches
+.codegraph/
+.lean-ctx/
+
+# context-mem
+.context-mem/

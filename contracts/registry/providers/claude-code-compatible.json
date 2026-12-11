@@ -1,0 +1,165 @@
+{
+  "$schema": "../provider.schema.json",
+  "id": "claude-code-compatible",
+  "alias": "cc",
+  "name": "Claude Code Compatible",
+  "archetype": "cc",
+  "translatorFormat": "claude",
+  "baseUrl": "https://api.anthropic.com/v1/messages",
+  "urlSuffix": "?beta=true",
+  "chatPath": "/v1/messages?beta=true",
+  "modelsPath": "/models",
+  "requiresCustomBaseUrl": true,
+  "auth": {
+    "type": "oauth",
+    "header": "Authorization",
+    "prefix": "Bearer ",
+    "oauth": {
+      "authUrl": "https://claude.ai/oauth/authorize",
+      "tokenUrl": "https://console.anthropic.com/v1/oauth/token",
+      "refreshUrl": "https://console.anthropic.com/v1/oauth/token"
+    }
+  },
+  "staticHeaders": {
+    "Content-Type": "application/json",
+    "anthropic-version": "2023-06-01",
+    "anthropic-dangerous-direct-browser-access": "true",
+    "x-app": "cli",
+    "X-Stainless-Lang": "js",
+    "X-Stainless-Runtime": "node"
+  },
+  "allowCustomHeaders": true,
+  "stripStainlessHeaders": false,
+  "anthropicBeta": {
+    "static": [
+      "claude-code-20250219",
+      "interleaved-thinking-2025-05-14",
+      "effort-2025-11-24"
+    ],
+    "seedWhenAbsent": true,
+    "skillsBetaGate": true
+  },
+  "claudeCodeWireImage": {
+    "enabled": true,
+    "entrypoint": "sdk-cli",
+    "cchSigning": true,
+    "injectBillingHeader": true,
+    "injectSentinel": true,
+    "injectMetadataUserId": true,
+    "cloakTools": true,
+    "stripOfficialApiKeyIdentity": false
+  },
+  "identity": {
+    "clientVersion": "2.1.198",
+    "buildRevision": "221",
+    "versionEnvOverride": "CLAUDE_CODE_CLIENT_VERSION",
+    "buildRevisionEnvOverride": "CLAUDE_CODE_CLIENT_BUILD_REVISION",
+    "npmAutoRefresh": false,
+    "entrypoint": "sdk-cli",
+    "userAgentTemplate": "claude-cli/{version} (external, {entrypoint})",
+    "stainless": {
+      "lang": "js",
+      "runtime": "node",
+      "packageVersion": "0.94.0",
+      "runtimeVersion": "v26.3.0",
+      "os": "Linux",
+      "arch": "x64",
+      "retryCount": "0",
+      "timeoutSeconds": "600"
+    },
+    "billingHeaderTemplate": "x-anthropic-billing-header: cc_version={version}.{buildRevision}; cc_entrypoint={entrypoint}; cch={cch};",
+    "sentinelSystemPrompt": "You are Claude Code, Anthropic's official CLI for Claude.",
+    "cch": {
+      "algorithm": "xxhash64",
+      "seedHex": "0x4d659218e32a3268",
+      "maskHex": "0xfffff",
+      "tokenWidth": 5,
+      "placeholder": "cch=00000;",
+      "systemAnchor": "\"text\":\"x-anthropic-billing-header",
+      "legacyAnchor": "\"x-anthropic-billing-header\":\"",
+      "hashViewEmptyModelRegex": "\"model\":\"[^\"]*\"",
+      "hashViewStripMaxTokensRegex": "\"max_tokens\":\\d+,|,?\"max_tokens\":\\d+"
+    },
+    "headerOrder": [
+      "Accept",
+      "Content-Type",
+      "User-Agent",
+      "X-Claude-Code-Session-Id",
+      "X-Stainless-Arch",
+      "X-Stainless-Lang",
+      "X-Stainless-OS",
+      "X-Stainless-Package-Version",
+      "X-Stainless-Retry-Count",
+      "X-Stainless-Runtime",
+      "X-Stainless-Runtime-Version",
+      "X-Stainless-Timeout",
+      "anthropic-beta",
+      "anthropic-dangerous-direct-browser-access",
+      "anthropic-version",
+      "Authorization",
+      "x-api-key",
+      "x-app",
+      "x-client-request-id"
+    ],
+    "bodyFieldOrder": [
+      "model",
+      "messages",
+      "system",
+      "tools",
+      "tool_choice",
+      "metadata",
+      "max_tokens",
+      "thinking",
+      "context_management",
+      "output_config",
+      "stream"
+    ],
+    "sources": {
+      "clientVersion": "local capture 2.1.198 2026-12-10 (wire wins over OmniRoute/src/shared/constants/claudeCodeClient.ts:24)",
+      "buildRevision": "local capture 2.1.198 2026-12-10 (cc_version=2.1.198.221; wire wins over OmniRoute/src/shared/constants/claudeCodeClient.ts:25)",
+      "versionEnvOverride": "OmniRoute/src/shared/constants/claudeCodeClient.ts:32",
+      "buildRevisionEnvOverride": "OmniRoute/src/shared/constants/claudeCodeClient.ts:33",
+      "npmAutoRefresh": "ZRoute Go v1 conscious deviation from OmniRoute/src/shared/constants/claudeCodeClient.ts:98-181",
+      "entrypoint": "local capture 2.1.198 2026-12-10 (cc_entrypoint=sdk-cli) & OmniRoute/src/shared/constants/claudeCodeClient.ts:30",
+      "userAgentTemplate": "local capture 2.1.198 2026-12-10 & OmniRoute/src/shared/constants/claudeCodeClient.ts:207-209",
+      "stainless.lang": "local capture 2.1.198 2026-12-10",
+      "stainless.runtime": "local capture 2.1.198 2026-12-10",
+      "stainless.packageVersion": "local capture 2.1.198 2026-12-10 (wire wins over OmniRoute/src/shared/constants/claudeCodeClient.ts:27)",
+      "stainless.runtimeVersion": "local capture 2.1.198 2026-12-10 & OmniRoute/src/shared/constants/claudeCodeClient.ts:28",
+      "stainless.os": "local capture 2.1.198 2026-12-10",
+      "stainless.arch": "local capture 2.1.198 2026-12-10",
+      "stainless.retryCount": "local capture 2.1.198 2026-12-10",
+      "stainless.timeoutSeconds": "local capture 2.1.198 2026-12-10",
+      "billingHeaderTemplate": "OmniRoute/open-sse/executors/base.ts:1324-1338 & local capture 2.1.198 2026-12-10",
+      "sentinelSystemPrompt": "OmniRoute/open-sse/config/constants.ts:137",
+      "cch": "OmniRoute/open-sse/services/claudeCodeCCH.ts:21-150",
+      "headerOrder": "local capture 2.1.198 2026-12-10 & OmniRoute/open-sse/config/cliFingerprints.ts:68-91",
+      "bodyFieldOrder": "local capture 2.1.198 2026-12-10 & OmniRoute/open-sse/config/cliFingerprints.ts:92-105,130-141"
+    }
+  },
+  "capabilities": {
+    "stream": true,
+    "tools": true,
+    "vision": true,
+    "reasoning": true
+  },
+  "streaming": {
+    "forceStream": true,
+    "injectStreamIncludeUsage": false,
+    "stripStreamOptions": true,
+    "ensureThinkingSignature": true
+  },
+  "passthroughModels": true,
+  "defaultContextLength": 200000,
+  "models": [
+    {
+      "id": "claude-sonnet-4-6",
+      "name": "Claude Sonnet 4.6",
+      "contextLength": 200000,
+      "maxOutputTokens": 64000,
+      "toolCalling": true,
+      "supportsReasoning": true,
+      "supportsVision": true
+    }
+  ]
+}

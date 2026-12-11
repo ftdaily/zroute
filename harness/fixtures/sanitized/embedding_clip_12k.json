@@ -1,0 +1,29 @@
+{
+  "case_id": "embedding_clip_12k",
+  "description": "Verify PrepareEmbeddingInput clips joined texts at 12,000 Unicode scalar values (not bytes) and sets truncated=true only when exceeded.",
+  "max_scalar_values": 12000,
+  "subcases": [
+    {
+      "name": "exact_12000_ascii",
+      "repeat_char": "a",
+      "repeat_count": 12000,
+      "expect_len": 12000,
+      "expect_truncated": false
+    },
+    {
+      "name": "over_12000_multibyte_cjk",
+      "repeat_char": "\u4e2d",
+      "repeat_count": 12050,
+      "expect_len": 12000,
+      "expect_truncated": true
+    },
+    {
+      "name": "under_12000_emoji_surrogate_pair_check",
+      "repeat_char": "\ud83d\ude80",
+      "repeat_count": 4000,
+      "note": "JSON surrogate pair represents U+1F680 (1 Unicode scalar value each); 4000 scalars <= 12000",
+      "expect_len": 4000,
+      "expect_truncated": false
+    }
+  ]
+}

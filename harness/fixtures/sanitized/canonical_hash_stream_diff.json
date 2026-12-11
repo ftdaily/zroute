@@ -1,0 +1,26 @@
+{
+  "case_id": "canonical_hash_stream_diff",
+  "description": "Full-body RFC 8785 CanonicalHash: identical requests differing only in stream=false vs stream=true MUST produce different hashes (documented MISS).",
+  "namespace": "[\"tenant-test\",\"openai\",\"gpt-4o\"]",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "request_a": {
+    "model": "gpt-4o",
+    "temperature": 0,
+    "stream": false,
+    "messages": [
+      { "role": "user", "content": "Hello ZRoute" }
+    ]
+  },
+  "request_b": {
+    "model": "gpt-4o",
+    "temperature": 0,
+    "stream": true,
+    "messages": [
+      { "role": "user", "content": "Hello ZRoute" }
+    ]
+  },
+  "assertions": {
+    "expect_cache_status": "MISS"
+  }
+}

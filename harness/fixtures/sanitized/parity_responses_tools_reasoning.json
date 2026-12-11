@@ -1,0 +1,64 @@
+{
+  "name": "parity_responses_tools_reasoning",
+  "source_format": "openai-responses",
+  "target_format": "openai",
+  "direction": "bidirectional_responses",
+  "citation": "OmniRoute request/openai-responses.ts:363-746,749-917; response/openai-responses.ts:215-1046",
+  "request_input": {
+    "model": "gpt-4o",
+    "instructions": "Use tools carefully.",
+    "reasoning": {"effort": "medium"},
+    "input": [
+      {"type": "reasoning", "summary": [{"type": "summary_text", "text": "Prior step"}]},
+      {"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Check disk"}]},
+      {"type": "function_call", "call_id": "call_disk_1", "name": "df_check", "arguments": "{\"mount\":\"/\"}"},
+      {"type": "function_call_output", "call_id": "call_disk_1", "output": "42% used"}
+    ],
+    "tools": [
+      {"type": "function", "name": "df_check", "description": "Check disk usage", "parameters": {"type": "object", "properties": {"mount": {"type": "string"}}}}
+    ]
+  },
+  "expected_chat_request": {
+    "model": "gpt-4o",
+    "reasoning_effort": "medium",
+    "messages": [
+      {"role": "system", "content": "Use tools carefully."},
+      {"role": "user", "content": "Check disk"},
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [{"id": "call_disk_1", "type": "function", "function": {"name": "df_check", "arguments": "{\"mount\":\"/\"}"}}]
+      },
+      {"role": "tool", "tool_call_id": "call_disk_1", "content": "42% used"}
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {"name": "df_check", "description": "Check disk usage", "parameters": {"type": "object", "properties": {"mount": {"type": "string"}}}}
+      }
+    ]
+  },
+  "upstream_chat_sse": [
+    "data: {\"id\":\"chatcmpl_r1\",\"object\":\"chat.completion.chunk\",\"model\":\"gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"Reading output.\"}}]}\n\n",
+    "data: {\"id\":\"chatcmpl_r1\",\"object\":\"chat.completion.chunk\",\"model\":\"gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Disk is at 42%.\"}}]}\n\n",
+    "data: {\"id\":\"chatcmpl_r1\",\"object\":\"chat.completion.chunk\",\"model\":\"gpt-4o\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":50,\"completion_tokens\":10,\"total_tokens\":60}}\n\n",
+    "data: [DONE]\n\n"
+  ],
+  "expected_responses_sse_types": [
+    "response.created",
+    "response.in_progress",
+    "response.output_item.added",
+    "response.reasoning_summary_part.added",
+    "response.reasoning_summary_text.delta",
+    "response.reasoning_summary_text.done",
+    "response.reasoning_summary_part.done",
+    "response.output_item.done",
+    "response.output_item.added",
+    "response.content_part.added",
+    "response.output_text.delta",
+    "response.output_text.done",
+    "response.content_part.done",
+    "response.output_item.done",
+    "response.completed"
+  ]
+}

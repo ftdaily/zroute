@@ -1,0 +1,21 @@
+[Unit]
+Description=ZRoute Go Gateway Backend (internal :20138)
+BindsTo=zroute-gateway-proxy.service
+Wants=zroute-dataplane.service
+After=network-online.target zroute-dataplane.service
+
+[Service]
+Type=simple
+User=zroute
+Group=zroute
+EnvironmentFile=/etc/zroute/gateway.env
+Environment=ZROUTE_LISTEN_ADDR=127.0.0.1:20138
+Environment=ZROUTE_DATAPLANE_SOCKET=/run/zroute/dataplane.sock
+ExecStart=/usr/local/bin/zroute
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+LimitNOFILE=65536

@@ -1,0 +1,11 @@
+[Unit]
+Description=ZRoute Gateway Public Socket (cold-start activation, :20128)
+Before=zroute-gateway-proxy.service
+
+[Socket]
+ListenStream=127.0.0.1:20128
+Accept=no
+Service=zroute-gateway-proxy.service
+
+[Install]
+WantedBy=sockets.target

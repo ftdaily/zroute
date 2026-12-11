@@ -1,0 +1,42 @@
+{
+  "name": "parity_edge_effort_variant",
+  "direction": "edge_case",
+  "citation": "OmniRoute claudeEffortVariant.ts:82-105; thinkingConfig.ts:18-119; thinkingBudget.ts:48-99; claude-to-openai.ts:53-92,414-443",
+  "openai_to_claude_cases": [
+    {
+      "name": "suffix_high_with_max_tokens_fit",
+      "input": {
+        "model": "claude-sonnet-4-20250514-high",
+        "max_tokens": 16000,
+        "temperature": 0.7,
+        "messages": [{"role": "user", "content": "Solve"}]
+      },
+      "expected_model": "claude-sonnet-4-20250514",
+      "expected_temperature_absent": true,
+      "expected_thinking_type": "enabled",
+      "expected_budget_less_than_max_tokens": true
+    },
+    {
+      "name": "forced_tool_choice_strips_thinking",
+      "input": {
+        "model": "claude-sonnet-4-20250514",
+        "max_tokens": 4096,
+        "reasoning_effort": "medium",
+        "tool_choice": {"type": "function", "function": {"name": "ping"}},
+        "tools": [{"type": "function", "function": {"name": "ping", "parameters": {"type": "object"}}}],
+        "messages": [{"role": "user", "content": "Ping"}]
+      },
+      "expected_thinking_absent": true
+    }
+  ],
+  "claude_to_openai_case": {
+    "input": {
+      "model": "gpt-4o",
+      "max_tokens": 1024,
+      "output_config": {"effort": "high"},
+      "thinking": {"type": "enabled", "budget_tokens": 1024},
+      "messages": [{"role": "user", "content": "Solve"}]
+    },
+    "expected_reasoning_effort": "high"
+  }
+}

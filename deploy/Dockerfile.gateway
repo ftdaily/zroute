@@ -1,0 +1,6 @@
+FROM scratch
+COPY dist/zroute /zroute
+COPY contracts/mcp/tools.json /contracts/mcp/tools.json
+COPY contracts/registry/providers /etc/zroute/providers
+COPY db/migrations /etc/zroute/migrations
+ENTRYPOINT ["/zroute"]

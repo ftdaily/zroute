@@ -1,0 +1,206 @@
+syntax = "proto3";
+
+package zroute.dataplane.v1;
+
+option go_package = "zroute/gateway/internal/dataplane/dataplanev1;dataplanev1";
+
+// CPU-only sidecar: Go owns Valkey, response bodies and embedding HTTP I/O.
+// Health is supplied separately by the standard grpc.health.v1 service.
+service Dataplane {
+  rpc Handshake(HandshakeRequest) returns (HandshakeResponse);
+  rpc CanonicalHash(CanonicalHashRequest) returns (CanonicalHashResponse);
+  rpc PrepareEmbeddingInput(PrepareEmbeddingInputRequest) returns (PrepareEmbeddingInputResponse);
+  rpc SemanticSearch(SemanticSearchRequest) returns (SemanticSearchResponse);
+  rpc SemanticUpsert(SemanticUpsertRequest) returns (SemanticUpsertResponse);
+  rpc SemanticInvalidate(SemanticInvalidateRequest) returns (SemanticInvalidateResponse);
+  rpc CountTokens(CountTokensRequest) returns (CountTokensResponse);
+  rpc Compress(CompressRequest) returns (CompressResponse);
+}
+
+message RequestMeta {
+  string request_id = 1;
+}
+
+enum Capability {
+  CAPABILITY_UNSPECIFIED = 0;
+  CAPABILITY_EXACT_HASH = 1;
+  CAPABILITY_SEMANTIC_INDEX = 2;
+  CAPABILITY_TOKENIZER = 3;
+  CAPABILITY_COMPRESSION = 4;
+}
+
+message HandshakeRequest {
+  RequestMeta meta = 1;
+}
+
+// v1.0 reports major = 1, minor = 0; a major mismatch disables the sidecar.
+message HandshakeResponse {
+  uint32 contract_major = 1;
+  uint32 contract_minor = 2;
+  string dataplane_version = 3;
+  repeated Capability capabilities = 4;
+}
+
+message CanonicalHashRequest {
+  RequestMeta meta = 1;
+  // Immutable JSON snapshot before sanitization, injection or compression.
+  bytes body = 2;
+  string provider = 3;
+  string model = 4;
+  // Tenant/API-key scope; never a plaintext API key.
+  string namespace = 5;
+  map<string, string> hash_params = 6;
+}
+
+message CanonicalHashResponse {
+  // Lowercase hex SHA-256 over the canonical envelope defined in README.md.
+  string hash = 1;
+  uint64 canonical_len = 2;
+}
+
+message PrepareEmbeddingInputRequest {
+  RequestMeta meta = 1;
+  repeated string texts = 2;
+}
+
+message PrepareEmbeddingInputResponse {
+  // Join texts with '\n', then retain at most 12,000 Unicode scalar values.
+  string clipped_text = 1;
+  bool truncated = 2;
+}
+
+enum RequestKind {
+  REQUEST_KIND_UNSPECIFIED = 0;
+  REQUEST_KIND_PLAIN_CHAT = 1;
+  REQUEST_KIND_TOOL_CALLING = 2;
+  REQUEST_KIND_AGENT_EXECUTION = 3;
+  REQUEST_KIND_MCP_TOOL_EXECUTION = 4;
+  REQUEST_KIND_CODING_ASSISTANT = 5;
+}
+
+message SemanticSearchRequest {
+  RequestMeta meta = 1;
+  // Must encode tenant scope, provider and model without delimiter collisions.
+  string namespace = 2;
+  repeated float vector = 3;
+  // Finite cosine threshold in [-1, 1]; top_k must be positive.
+  float threshold = 4;
+  uint32 top_k = 5;
+  RequestKind request_kind = 6;
+  // Trusted Go policy only. Otherwise non-PLAIN_CHAT ops are refused.
+  bool allow_non_chat = 7;
+}
+
+message SemanticMatch {
+  // Go fetches this entry's response from Valkey; Rust never stores the body.
+  string entry_id = 1;
+  float score = 2;
+}
+
+message SemanticSearchResponse {
+  // Unexpired matches, descending cosine score, entry_id ascending on ties.
+  repeated SemanticMatch matches = 1;
+}
+
+message SemanticUpsertRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  string entry_id = 3;
+  repeated float vector = 4;
+  // Positive TTL from upsert time; replacing an entry resets its expiry.
+  uint32 ttl_seconds = 5;
+  RequestKind request_kind = 6;
+  bool allow_non_chat = 7;
+}
+
+message SemanticUpsertResponse {}
+
+message SemanticInvalidateRequest {
+  RequestMeta meta = 1;
+  // Required exact namespace, never a wildcard or global flush.
+  string namespace = 2;
+}
+
+message SemanticInvalidateResponse {
+  uint64 removed = 1;
+}
+
+message CountTokensRequest {
+  RequestMeta meta = 1;
+  string model = 2;
+  string tokenizer_hint = 3;
+  repeated string texts = 4;
+}
+
+message CountTokensResponse {
+  // One count per input text, in input order; total_tokens is their sum.
+  repeated uint32 counts = 1;
+  uint32 total_tokens = 2;
+  bool estimated = 3;
+}
+
+enum CompressionStrategy {
+  COMPRESSION_STRATEGY_UNSPECIFIED = 0;
+  COMPRESSION_STRATEGY_PASSTHROUGH = 1;
+  COMPRESSION_STRATEGY_LITE = 2;
+  COMPRESSION_STRATEGY_TOOL_SCHEMA = 3;
+  COMPRESSION_STRATEGY_SESSION_DEDUP = 4;
+  COMPRESSION_STRATEGY_HEADROOM = 5;
+  COMPRESSION_STRATEGY_RTK = 6;
+  COMPRESSION_STRATEGY_CAVEMAN = 7;
+}
+
+// Legacy mode names are policy inputs, not promises of implemented engines.
+enum CompressionMode {
+  COMPRESSION_MODE_UNSPECIFIED = 0;
+  COMPRESSION_MODE_OFF = 1;
+  COMPRESSION_MODE_LITE = 2;
+  COMPRESSION_MODE_STANDARD = 3;
+  COMPRESSION_MODE_AGGRESSIVE = 4;
+  COMPRESSION_MODE_ULTRA = 5;
+  COMPRESSION_MODE_RTK = 6;
+  COMPRESSION_MODE_CODEX_RESPONSES = 7;
+  COMPRESSION_MODE_OMNIGLYPH = 8;
+  COMPRESSION_MODE_STACKED = 9;
+}
+
+message CompressionBudget {
+  // Zero means no explicit token cap; never permission to drop protected data.
+  uint32 max_tokens = 1;
+  // Zero means no ratio target; otherwise finite and in (0, 1].
+  float target_ratio = 2;
+}
+
+message CompressRequest {
+  RequestMeta meta = 1;
+  CompressionStrategy strategy = 2;
+  // Empty selects engine defaults; unknown presets must pass through unchanged.
+  string preset = 3;
+  CompressionMode mode = 4;
+  bytes body = 5;
+  CompressionBudget budget = 6;
+}
+
+enum Outcome {
+  OUTCOME_UNSPECIFIED = 0;
+  OUTCOME_APPLIED = 1;
+  OUTCOME_PASSTHROUGH_UNSUPPORTED = 2;
+  OUTCOME_PASSTHROUGH_ERROR = 3;
+  OUTCOME_SKIPPED_POLICY = 4;
+}
+
+message CompressionStats {
+  uint64 bytes_before = 1;
+  uint64 bytes_after = 2;
+  uint64 tokens_before = 3;
+  uint64 tokens_after = 4;
+}
+
+message CompressResponse {
+  // Original bytes for every non-APPLIED outcome, including unknown strategies.
+  bytes body = 1;
+  Outcome outcome = 2;
+  CompressionStats stats = 3;
+  // Non-sensitive diagnostic only: no body fragments, credentials or API keys.
+  string detail = 4;
+}

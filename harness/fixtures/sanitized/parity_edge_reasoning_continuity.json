@@ -1,0 +1,40 @@
+{
+  "name": "parity_edge_reasoning_continuity",
+  "source_format": "openai",
+  "target_format": "claude",
+  "direction": "edge_case",
+  "citation": "OmniRoute openai-to-claude.ts:767-792,832-919; claude-to-openai.ts:242-253,355-361",
+  "request_with_unsigned_thinking": {
+    "model": "claude-sonnet-4-20250514",
+    "max_tokens": 1024,
+    "messages": [
+      {"role": "user", "content": "Hello"},
+      {
+        "role": "assistant",
+        "content": [
+          {"type": "thinking", "thinking": "unsigned thoughts"},
+          {"type": "redacted_thinking", "data": ""},
+          {"type": "thinking", "thinking": "signed thoughts", "signature": "sig_valid_1"},
+          {"type": "text", "text": "Hi"}
+        ],
+        "reasoning_content": "should not become redacted_thinking"
+      },
+      {"role": "user", "content": "Continue"}
+    ]
+  },
+  "expected_claude_assistant_blocks": [
+    {"type": "thinking", "thinking": "signed thoughts", "signature": "sig_valid_1"},
+    {"type": "text", "text": "Hi"}
+  ],
+  "deferred_think_close_sse": [
+    "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_tc\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-20250514\",\"content\":[],\"usage\":{\"input_tokens\":10,\"output_tokens\":1}}}\n\n",
+    "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\"}}\n\n",
+    "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"Check tool\"}}\n\n",
+    "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n",
+    "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_t1\",\"name\":\"ls\",\"input\":{}}}\n\n",
+    "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1}\n\n",
+    "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\"},\"usage\":{\"output_tokens\":5}}\n\n",
+    "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+  ],
+  "assert_no_spurious_think_close_text": true
+}

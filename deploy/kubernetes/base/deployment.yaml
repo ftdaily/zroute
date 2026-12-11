@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zroute
+  namespace: zroute
+  labels:
+    app.kubernetes.io/name: zroute
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: zroute
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: zroute
+    spec:
+      containers:
+        - name: dataplane
+          image: zroute-dataplane:local
+          envFrom:
+            - configMapRef:
+                name: zroute-config
+          volumeMounts:
+            - name: zroute-run
+              mountPath: /run/zroute
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+        - name: gateway
+          image: zroute-gateway:local
+          ports:
+            - name: http
+              containerPort: 20128
+          envFrom:
+            - configMapRef:
+                name: zroute-config
+            - secretRef:
+                name: zroute-secrets
+          livenessProbe:
+            exec:
+              command: ["/zroute", "--healthcheck"]
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: zroute-run
+              mountPath: /run/zroute
+            - name: zroute-state
+              mountPath: /var/lib/zroute
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 1000m
+              memory: 512Mi
+      volumes:
+        - name: zroute-run
+          emptyDir: {}
+        - name: zroute-state
+          persistentVolumeClaim:
+            claimName: zroute-state

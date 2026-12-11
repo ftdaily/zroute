@@ -1,0 +1,37 @@
+{
+  "case_id": "openai_chat_nonstream",
+  "provider": "openai",
+  "archetype": "openai",
+  "stream": false,
+  "request": {
+    "model": "gpt-4o",
+    "temperature": 0,
+    "stream": false,
+    "messages": [
+      { "role": "system", "content": "You are a concise assistant." },
+      { "role": "user", "content": "Return the word OK." }
+    ]
+  },
+  "mock_upstream": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "body": {
+      "id": "chatcmpl-test-001",
+      "object": "chat.completion",
+      "model": "gpt-4o",
+      "choices": [
+        {
+          "index": 0,
+          "message": { "role": "assistant", "content": "OK" },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": { "prompt_tokens": 20, "completion_tokens": 1, "total_tokens": 21 }
+    }
+  },
+  "assertions": {
+    "expect_status": 200,
+    "expect_text": "OK",
+    "expect_finish_reason": "stop"
+  }
+}

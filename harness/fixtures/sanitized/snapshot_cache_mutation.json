@@ -1,0 +1,29 @@
+{
+  "case_id": "snapshot_cache_mutation",
+  "description": "Immutable pre-sanitization/pre-compression snapshot must produce identical canonical hash even after downstream pipeline mutates the working body.",
+  "namespace": "[\"tenant-test\",\"openai\",\"gpt-4o\"]",
+  "provider": "openai",
+  "model": "gpt-4o",
+  "original_body": {
+    "model": "gpt-4o",
+    "temperature": 0,
+    "stream": false,
+    "messages": [
+      { "role": "user", "content": "Explain canonical JSON." }
+    ]
+  },
+  "mutated_body_after_lookup": {
+    "model": "gpt-4o",
+    "temperature": 0,
+    "stream": false,
+    "messages": [
+      { "role": "system", "content": "[INJECTED MEMORY/SKILL CONTEXT]" },
+      { "role": "user", "content": "Explain canonical JSON [COMPRESSED]." }
+    ],
+    "stream_options": { "include_usage": true }
+  },
+  "assertions": {
+    "expect_snapshot_hit": true,
+    "expect_mutated_body_differs": true
+  }
+}

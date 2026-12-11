@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zroute.local/contracts/registry/provider.schema.json",
+  "title": "ZRoute Provider Registry Entry",
+  "description": "Declarative provider definition for ZRoute Go gateway executor archetypes.",
+  "type": "object",
+  "required": [
+    "id",
+    "archetype",
+    "baseUrl",
+    "auth",
+    "models",
+    "capabilities",
+    "translatorFormat"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "alias": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "archetype": {
+      "type": "string",
+      "enum": ["openai", "anthropic", "cc", "responses"]
+    },
+    "translatorFormat": {
+      "type": "string",
+      "enum": ["openai", "openai-responses", "claude"]
+    },
+    "baseUrl": {
+      "type": "string"
+    },
+    "baseUrls": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "requiresCustomBaseUrl": {
+      "type": "boolean",
+      "default": false
+    },
+    "chatPath": {
+      "type": "string"
+    },
+    "responsesBaseUrl": {
+      "type": "string"
+    },
+    "messagesUrl": {
+      "type": "string"
+    },
+    "urlSuffix": {
+      "type": "string"
+    },
+    "modelsUrl": {
+      "type": "string"
+    },
+    "modelsPath": {
+      "type": "string"
+    },
+    "testKeyModelsUrl": {
+      "type": "string"
+    },
+    "auth": {
+      "type": "object",
+      "required": ["type", "header"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["bearer", "x-api-key", "oauth"]
+        },
+        "header": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "dualBearerFallbackOnNonOfficial": {
+          "type": "boolean",
+          "default": false
+        },
+        "anonymousApiKey": {
+          "type": "string"
+        },
+        "oauth": {
+          "type": "object",
+          "properties": {
+            "authUrl": { "type": "string" },
+            "tokenUrl": { "type": "string" },
+            "refreshUrl": { "type": "string" },
+            "clientIdEnv": { "type": "string" }
+          }
+        }
+      }
+    },
+    "staticHeaders": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "allowCustomHeaders": {
+      "type": "boolean",
+      "default": true
+    },
+    "stripStainlessHeaders": {
+      "type": "boolean",
+      "default": false
+    },
+    "anthropicBeta": {
+      "type": "object",
+      "properties": {
+        "static": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "clientAllowlist": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "seedWhenAbsent": {
+          "type": "boolean"
+        },
+        "skillsBetaGate": {
+          "type": "boolean"
+        }
+      }
+    },
+    "claudeCodeWireImage": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "entrypoint": { "type": "string", "enum": ["cli", "sdk-cli"] },
+        "cchSigning": { "type": "boolean" },
+        "injectBillingHeader": { "type": "boolean" },
+        "injectSentinel": { "type": "boolean" },
+        "injectMetadataUserId": { "type": "boolean" },
+        "cloakTools": { "type": "boolean" },
+        "stripOfficialApiKeyIdentity": { "type": "boolean" }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "required": ["stream", "tools", "vision", "reasoning"],
+      "additionalProperties": true,
+      "properties": {
+        "stream": { "type": "boolean" },
+        "tools": { "type": "boolean" },
+        "vision": { "type": "boolean" },
+        "reasoning": { "type": "boolean" }
+      }
+    },
+    "streaming": {
+      "type": "object",
+      "properties": {
+        "forceStream": { "type": "boolean", "default": false },
+        "injectStreamIncludeUsage": { "type": "boolean", "default": false },
+        "stripStreamOptions": { "type": "boolean", "default": false },
+        "ensureThinkingSignature": { "type": "boolean", "default": false }
+      }
+    },
+    "passthroughModels": {
+      "type": "boolean",
+      "default": false
+    },
+    "defaultContextLength": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" },
+          "aliases": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "targetFormat": {
+            "type": "string",
+            "enum": ["openai", "openai-responses", "claude"]
+          },
+          "contextLength": { "type": "integer", "minimum": 1 },
+          "maxOutputTokens": { "type": "integer", "minimum": 1 },
+          "toolCalling": { "type": "boolean" },
+          "supportsReasoning": { "type": "boolean" },
+          "supportsVision": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

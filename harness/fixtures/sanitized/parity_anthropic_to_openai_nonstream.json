@@ -1,0 +1,114 @@
+{
+  "name": "parity_anthropic_to_openai_nonstream",
+  "source_format": "claude",
+  "target_format": "openai",
+  "direction": "bidirectional_nonstream",
+  "citation": "OmniRoute claude-to-openai.ts:27-30,225-260,304-316,614-855; responseTranslator.ts:889-1046",
+  "request_input": {
+    "model": "gpt-4o",
+    "max_tokens": 512,
+    "system": [
+      {"type": "text", "text": "x-anthropic-billing-header: cc_version=2.1.198; cch=00000;"},
+      {"type": "text", "text": "Be concise."}
+    ],
+    "messages": [
+      {"role": "user", "content": [{"type": "text", "text": "Run check"}]},
+      {"role": "system", "content": "Mid-turn hook note"},
+      {
+        "role": "assistant",
+        "content": [
+          {"type": "thinking", "thinking": "Need tool", "signature": "sig_1"},
+          {"type": "tool_use", "id": "toolu_check", "name": "check_env", "input": {"env": "local"}}
+        ]
+      },
+      {
+        "role": "user",
+        "content": [
+          {"type": "tool_result", "tool_use_id": "toolu_check", "content": "boom", "is_error": true}
+        ]
+      }
+    ],
+    "tools": [
+      {
+        "name": "check_env",
+        "description": "Check environment",
+        "input_schema": {"type": "object", "properties": {"env": {"type": "string"}}}
+      }
+    ],
+    "tool_choice": {"type": "tool", "name": "check_env", "disable_parallel_tool_use": true}
+  },
+  "expected_request": {
+    "model": "gpt-4o",
+    "max_tokens": 512,
+    "messages": [
+      {"role": "system", "content": "Be concise."},
+      {"role": "user", "content": "Run check"},
+      {"role": "user", "content": "Mid-turn hook note"},
+      {
+        "role": "assistant",
+        "content": null,
+        "reasoning_content": "Need tool",
+        "tool_calls": [
+          {
+            "id": "toolu_check",
+            "type": "function",
+            "function": {"name": "check_env", "arguments": "{\"env\":\"local\"}"}
+          }
+        ]
+      },
+      {"role": "tool", "tool_call_id": "toolu_check", "content": "[tool_error: true]\nboom"}
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "check_env",
+          "description": "Check environment",
+          "parameters": {"type": "object", "properties": {"env": {"type": "string"}}}
+        }
+      }
+    ],
+    "tool_choice": {"type": "function", "function": {"name": "check_env"}},
+    "parallel_tool_calls": false
+  },
+  "upstream_response": {
+    "id": "chatcmpl_123",
+    "object": "chat.completion",
+    "created": 1700000000,
+    "model": "gpt-4o",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "",
+          "reasoning_content": "Analyzed error.",
+          "tool_calls": [
+            {"id": "call_retry", "type": "function", "function": {"name": "check_env", "arguments": ""}}
+          ]
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 120,
+      "completion_tokens": 15,
+      "prompt_tokens_details": {"cached_tokens": 30}
+    }
+  },
+  "expected_response": {
+    "type": "message",
+    "role": "assistant",
+    "model": "gpt-4o",
+    "content": [
+      {"type": "thinking", "thinking": "Analyzed error.", "signature": ""},
+      {"type": "tool_use", "id": "call_retry", "name": "check_env", "input": {}}
+    ],
+    "stop_reason": "tool_use",
+    "usage": {
+      "input_tokens": 90,
+      "cache_read_input_tokens": 30,
+      "output_tokens": 15
+    }
+  }
+}

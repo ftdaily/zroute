@@ -1,0 +1,56 @@
+name: ZRoute CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install protobuf compiler
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+
+      - name: Verify frozen contract SHA-256
+        run: |
+          echo "b5f10c54928fc08b2cf04ae623b88502ed0e54769082ac4028c6d3e99da35110  contracts/proto/dataplane.proto" | sha256sum -c -
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: gateway/go.mod
+          cache-dependency-path: gateway/go.sum
+
+      - name: Go build, vet, and test (GOAMD64=v2, CGO_ENABLED=0)
+        working-directory: gateway
+        env:
+          CGO_ENABLED: "0"
+          GOAMD64: v2
+          GOOS: linux
+          GOARCH: amd64
+        run: |
+          go build ./...
+          go vet ./...
+          go test -count=1 -timeout 60s ./...
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Rust build, test, and clippy (x86-64-v2)
+        working-directory: dataplane
+        env:
+          RUSTFLAGS: -C target-cpu=x86-64-v2
+        run: |
+          cargo build --release
+          cargo test
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Run Golden Replay & UDS Harness
+        run: ./harness/run.sh

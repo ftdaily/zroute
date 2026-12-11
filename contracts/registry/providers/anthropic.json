@@ -1,0 +1,81 @@
+{
+  "$schema": "../provider.schema.json",
+  "id": "anthropic",
+  "alias": "anthropic",
+  "name": "Anthropic",
+  "archetype": "anthropic",
+  "translatorFormat": "claude",
+  "baseUrl": "https://api.anthropic.com/v1/messages",
+  "urlSuffix": "?beta=true",
+  "chatPath": "/messages",
+  "modelsPath": "/models",
+  "requiresCustomBaseUrl": false,
+  "auth": {
+    "type": "x-api-key",
+    "header": "x-api-key",
+    "dualBearerFallbackOnNonOfficial": true
+  },
+  "staticHeaders": {
+    "Content-Type": "application/json",
+    "Anthropic-Version": "2023-06-01"
+  },
+  "allowCustomHeaders": true,
+  "stripStainlessHeaders": false,
+  "anthropicBeta": {
+    "static": [
+      "interleaved-thinking-2025-05-14",
+      "context-management-2025-06-27",
+      "prompt-caching-scope-2026-01-05",
+      "advanced-tool-use-2025-11-20",
+      "effort-2025-11-24",
+      "structured-outputs-2025-12-15",
+      "fast-mode-2026-02-01",
+      "redact-thinking-2026-02-12",
+      "token-efficient-tools-2026-03-28",
+      "advisor-tool-2026-03-01",
+      "extended-cache-ttl-2025-04-11",
+      "cache-diagnosis-2026-04-07",
+      "code-execution-2025-08-25"
+    ],
+    "seedWhenAbsent": true,
+    "skillsBetaGate": true
+  },
+  "claudeCodeWireImage": {
+    "enabled": false,
+    "stripOfficialApiKeyIdentity": true
+  },
+  "capabilities": {
+    "stream": true,
+    "tools": true,
+    "vision": true,
+    "reasoning": true
+  },
+  "streaming": {
+    "forceStream": false,
+    "injectStreamIncludeUsage": false,
+    "stripStreamOptions": true,
+    "ensureThinkingSignature": true
+  },
+  "passthroughModels": false,
+  "defaultContextLength": 200000,
+  "models": [
+    {
+      "id": "claude-sonnet-4-6",
+      "name": "Claude Sonnet 4.6",
+      "contextLength": 200000,
+      "maxOutputTokens": 64000,
+      "toolCalling": true,
+      "supportsReasoning": true,
+      "supportsVision": true
+    },
+    {
+      "id": "claude-opus-4-6",
+      "name": "Claude Opus 4.6",
+      "contextLength": 200000,
+      "maxOutputTokens": 64000,
+      "toolCalling": true,
+      "supportsReasoning": true,
+      "supportsVision": true
+    }
+  ]
+}

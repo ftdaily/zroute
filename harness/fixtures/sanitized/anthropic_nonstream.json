@@ -1,0 +1,32 @@
+{
+  "case_id": "anthropic_nonstream",
+  "provider": "anthropic",
+  "archetype": "anthropic",
+  "stream": false,
+  "request": {
+    "model": "claude-sonnet-4-6",
+    "max_tokens": 128,
+    "temperature": 0,
+    "stream": false,
+    "system": [{ "type": "text", "text": "You are a helpful assistant." }],
+    "messages": [{ "role": "user", "content": [{ "type": "text", "text": "Ping" }] }]
+  },
+  "mock_upstream": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "body": {
+      "id": "msg_test_001",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-sonnet-4-6",
+      "content": [{ "type": "text", "text": "Pong" }],
+      "stop_reason": "end_turn",
+      "usage": { "input_tokens": 18, "output_tokens": 1 }
+    }
+  },
+  "assertions": {
+    "expect_status": 200,
+    "expect_text": "Pong",
+    "expect_stop_reason": "end_turn"
+  }
+}

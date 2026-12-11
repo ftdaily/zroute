@@ -1,0 +1,38 @@
+{
+  "name": "parity_edge_cache_control_limit",
+  "source_format": "claude",
+  "target_format": "claude",
+  "direction": "edge_case",
+  "citation": "OmniRoute claudeHelper.ts:413,423-444,464-491; openai-to-claude.ts:86-103,501-508",
+  "input": {
+    "model": "claude-sonnet-4-20250514",
+    "max_tokens": 1024,
+    "system": [
+      {"type": "text", "text": "sys1", "cache_control": {"type": "ephemeral"}},
+      {"type": "text", "text": "sys2", "cache_control": {"type": "ephemeral"}}
+    ],
+    "tools": [
+      {"name": "t_deferred", "defer_loading": true, "input_schema": {"type": "object"}},
+      {"name": "t_active", "input_schema": {"type": "object"}, "cache_control": {"type": "ephemeral"}}
+    ],
+    "messages": [
+      {"role": "user", "content": [{"type": "text", "text": "m1", "cache_control": {"type": "ephemeral"}}]},
+      {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_1", "name": "t_active", "input": {}}]},
+      {
+        "role": "user",
+        "content": [
+          {
+            "type": "tool_result",
+            "tool_use_id": "toolu_1",
+            "content": [{"type": "text", "text": "res1", "cache_control": {"type": "ephemeral"}}],
+            "is_error": false
+          },
+          {"type": "text", "text": "m2", "cache_control": {"type": "ephemeral"}}
+        ]
+      }
+    ]
+  },
+  "expected_max_cache_control_blocks": 4,
+  "expected_pruning_policy": "keep_last_4",
+  "expected_hoisted_tool_result_cache_control": true
+}

@@ -1,0 +1,37 @@
+{
+  "name": "parity_edge_tool_id_repair_orphan",
+  "direction": "edge_case",
+  "citation": "OmniRoute schemaCoercion.ts:522-526; toolResultAdjacency.ts:13-113; claude-to-openai.ts:462-548; openai-responses/helpers.ts:41-48",
+  "openai_to_claude_input": {
+    "model": "claude-sonnet-4-20250514",
+    "max_tokens": 1024,
+    "messages": [
+      {"role": "tool", "tool_call_id": "orphan.id/1", "content": "stale output"},
+      {"role": "user", "content": "Go"},
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {"id": "call:bad$id", "type": "function", "function": {"name": "ping", "arguments": "{}"}}
+        ]
+      },
+      {"role": "tool", "tool_call_id": "call:bad$id", "content": "pong"}
+    ],
+    "tools": [{"type": "function", "function": {"name": "ping", "parameters": {"type": "object"}}}]
+  },
+  "expected_sanitized_id": "call_bad_id",
+  "expected_orphan_user_prefix": "[Unpaired tool result orphan_id_1]",
+  "claude_to_openai_missing_result_input": {
+    "model": "gpt-4o",
+    "max_tokens": 512,
+    "messages": [
+      {"role": "user", "content": "Go"},
+      {
+        "role": "assistant",
+        "content": [{"type": "tool_use", "id": "toolu_missing", "name": "ping", "input": {}}]
+      }
+    ]
+  },
+  "expected_missing_tool_response_content": "[No response received]",
+  "long_call_id_over_64": "call_0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_extra"
+}

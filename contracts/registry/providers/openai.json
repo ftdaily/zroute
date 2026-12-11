@@ -1,0 +1,59 @@
+{
+  "$schema": "../provider.schema.json",
+  "id": "openai",
+  "alias": "openai",
+  "name": "OpenAI / OpenAI-Compatible",
+  "archetype": "openai",
+  "translatorFormat": "openai",
+  "baseUrl": "https://api.openai.com/v1/chat/completions",
+  "responsesBaseUrl": "https://api.openai.com/v1/responses",
+  "chatPath": "/chat/completions",
+  "modelsPath": "/models",
+  "modelsUrl": "https://api.openai.com/v1/models",
+  "requiresCustomBaseUrl": false,
+  "auth": {
+    "type": "bearer",
+    "header": "Authorization",
+    "prefix": "Bearer "
+  },
+  "staticHeaders": {
+    "Content-Type": "application/json"
+  },
+  "allowCustomHeaders": true,
+  "stripStainlessHeaders": true,
+  "capabilities": {
+    "stream": true,
+    "tools": true,
+    "vision": true,
+    "reasoning": true
+  },
+  "streaming": {
+    "forceStream": false,
+    "injectStreamIncludeUsage": true,
+    "stripStreamOptions": false,
+    "ensureThinkingSignature": false
+  },
+  "passthroughModels": true,
+  "defaultContextLength": 128000,
+  "models": [
+    {
+      "id": "gpt-4o",
+      "name": "GPT-4o",
+      "contextLength": 128000,
+      "maxOutputTokens": 16384,
+      "toolCalling": true,
+      "supportsReasoning": false,
+      "supportsVision": true
+    },
+    {
+      "id": "gpt-5",
+      "name": "GPT-5",
+      "targetFormat": "openai-responses",
+      "contextLength": 400000,
+      "maxOutputTokens": 128000,
+      "toolCalling": true,
+      "supportsReasoning": true,
+      "supportsVision": true
+    }
+  ]
+}

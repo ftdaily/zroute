@@ -1,0 +1,22 @@
+[Unit]
+Description=ZRoute Rust Dataplane (gRPC over UDS 0600)
+After=local-fs.target
+
+[Service]
+Type=simple
+User=zroute
+Group=zroute
+RuntimeDirectory=zroute
+RuntimeDirectoryMode=0700
+UMask=0077
+Environment=ZROUTE_DATAPLANE_SOCKET=/run/zroute/dataplane.sock
+ExecStart=/usr/local/bin/zroute-dataplane
+Restart=always
+RestartSec=2s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+{
+  "name": "parity_edge_deferred_inline_tools",
+  "direction": "edge_case",
+  "citation": "OmniRoute claudeDeferredTools.ts:25-131; openai-to-claude.ts:65,504; claude-to-openai.ts:256-264",
+  "inline_tool_addition_input": {
+    "model": "gpt-4o",
+    "max_tokens": 512,
+    "messages": [
+      {
+        "role": "user",
+        "content": [
+          {"type": "text", "text": "Load extra tool"},
+          {
+            "type": "tool_addition",
+            "tool": {
+              "definition": {
+                "name": "extra_lookup",
+                "description": "Extra lookup",
+                "input_schema": {"type": "object", "properties": {"q": {"type": "string"}}}
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected_openai_hoisted_tool_name": "extra_lookup",
+  "defer_loading_tool": {
+    "name": "rare_tool",
+    "defer_loading": true,
+    "input_schema": {"type": "object", "properties": {}}
+  }
+}

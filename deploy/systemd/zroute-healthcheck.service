@@ -1,0 +1,7 @@
+[Unit]
+Description=ZRoute Gateway Asleep-Skip Healthcheck
+After=zroute-gateway.socket
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'if ! systemctl is-active --quiet zroute-gateway-backend.service; then exit 0; fi; ZROUTE_LISTEN_ADDR=127.0.0.1:20138 /usr/local/bin/zroute --healthcheck'

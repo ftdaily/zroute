@@ -1,0 +1,6003 @@
+{
+  "contractVersion": "1.0.0",
+  "schemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Phase 0 target contract, not a claim of implemented handlers. Only KEEP tools are discoverable. Request/response schemas describe arguments and successful structuredContent; errors use the README envelope.",
+  "tools": [
+    {
+      "name": "omniroute_tool_search",
+      "category": "Discovery",
+      "scopes": [
+        "read:tools"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "description": {
+                  "type": "string"
+                },
+                "scopes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "signature": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "description",
+                "scopes",
+                "signature"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "query",
+          "count",
+          "tools"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_get_health",
+      "category": "Ops / Health",
+      "scopes": [
+        "read:health"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "healthy",
+              "degraded",
+              "unavailable"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "uptimeSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dependencies": {
+            "type": "object",
+            "properties": {
+              "postgres": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "degraded",
+                  "unavailable"
+                ]
+              },
+              "valkeyCache": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "degraded",
+                  "unavailable"
+                ]
+              },
+              "valkeyState": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "degraded",
+                  "unavailable"
+                ]
+              },
+              "garageS3": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "degraded",
+                  "unavailable"
+                ]
+              },
+              "dataplane": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "degraded",
+                  "unavailable"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "postgres",
+              "valkeyCache",
+              "valkeyState",
+              "garageS3",
+              "dataplane"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "version",
+          "uptimeSeconds",
+          "dependencies"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_list_combos",
+      "category": "Combos",
+      "scopes": [
+        "read:combos"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "includeMetrics": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "combos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "strategy": {
+                  "type": "string",
+                  "enum": [
+                    "priority",
+                    "weighted",
+                    "round-robin",
+                    "context-relay",
+                    "fill-first",
+                    "p2c",
+                    "random",
+                    "least-used",
+                    "cost-optimized",
+                    "reset-aware",
+                    "reset-window",
+                    "expiry-first",
+                    "headroom",
+                    "quota-weighted",
+                    "strict-random",
+                    "auto",
+                    "lkgp",
+                    "context-optimized",
+                    "cache-optimized",
+                    "fusion",
+                    "pipeline",
+                    "jev"
+                  ]
+                },
+                "autoRoutingStrategy": {
+                  "type": "string",
+                  "enum": [
+                    "rules",
+                    "score",
+                    "cost",
+                    "eco",
+                    "latency",
+                    "fast",
+                    "sla-aware",
+                    "sla",
+                    "lkgp",
+                    "nadir",
+                    "decision"
+                  ]
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "autoCombo": {
+                  "type": "boolean"
+                },
+                "models": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "model": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "provider",
+                      "model"
+                    ]
+                  },
+                  "minItems": 1
+                },
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "errors": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "avgLatencyMs": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "avgTtftMs": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tokensIn": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tokensOut": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "requests",
+                    "errors",
+                    "avgLatencyMs",
+                    "avgTtftMs",
+                    "tokensIn",
+                    "tokensOut"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "strategy",
+                "enabled",
+                "autoCombo",
+                "models"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "combos"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_get_combo_metrics",
+      "category": "Combos",
+      "scopes": [
+        "read:combos"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comboId"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "requests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "errors": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "avgLatencyMs": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "avgTtftMs": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tokensIn": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tokensOut": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "requests",
+              "errors",
+              "avgLatencyMs",
+              "avgTtftMs",
+              "tokensIn",
+              "tokensOut"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comboId",
+          "metrics"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_switch_combo",
+      "category": "Combos",
+      "scopes": [
+        "write:combos"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comboId",
+          "active"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comboId",
+          "active",
+          "revision"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_create_combo",
+      "category": "Combos",
+      "scopes": [
+        "write:combos"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 4096
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "priority",
+              "weighted",
+              "round-robin",
+              "context-relay",
+              "fill-first",
+              "p2c",
+              "random",
+              "least-used",
+              "cost-optimized",
+              "reset-aware",
+              "reset-window",
+              "expiry-first",
+              "headroom",
+              "quota-weighted",
+              "strict-random",
+              "auto",
+              "lkgp",
+              "context-optimized",
+              "cache-optimized",
+              "fusion",
+              "pipeline",
+              "jev"
+            ]
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "model"
+              ]
+            },
+            "minItems": 1
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "models"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "combo": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "strategy": {
+                "type": "string",
+                "enum": [
+                  "priority",
+                  "weighted",
+                  "round-robin",
+                  "context-relay",
+                  "fill-first",
+                  "p2c",
+                  "random",
+                  "least-used",
+                  "cost-optimized",
+                  "reset-aware",
+                  "reset-window",
+                  "expiry-first",
+                  "headroom",
+                  "quota-weighted",
+                  "strict-random",
+                  "auto",
+                  "lkgp",
+                  "context-optimized",
+                  "cache-optimized",
+                  "fusion",
+                  "pipeline",
+                  "jev"
+                ]
+              },
+              "autoRoutingStrategy": {
+                "type": "string",
+                "enum": [
+                  "rules",
+                  "score",
+                  "cost",
+                  "eco",
+                  "latency",
+                  "fast",
+                  "sla-aware",
+                  "sla",
+                  "lkgp",
+                  "nadir",
+                  "decision"
+                ]
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "autoCombo": {
+                "type": "boolean"
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "provider",
+                    "model"
+                  ]
+                },
+                "minItems": 1
+              },
+              "metrics": {
+                "type": "object",
+                "properties": {
+                  "requests": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "errors": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "avgLatencyMs": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "avgTtftMs": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tokensIn": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "tokensOut": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "requests",
+                  "errors",
+                  "avgLatencyMs",
+                  "avgTtftMs",
+                  "tokensIn",
+                  "tokensOut"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "strategy",
+              "enabled",
+              "autoCombo",
+              "models"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "combo"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_check_quota",
+      "category": "Quota",
+      "scopes": [
+        "read:quota"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "quotas": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "connectionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "window": {
+                  "type": "string",
+                  "enum": [
+                    "5h",
+                    "daily",
+                    "weekly",
+                    "monthly"
+                  ]
+                },
+                "limitRequests": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "limitTokens": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "usedRequests": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "usedTokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "resetAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "connectionId",
+                "provider",
+                "window",
+                "limitRequests",
+                "limitTokens",
+                "usedRequests",
+                "usedTokens",
+                "resetAt"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "quotas"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_route_request",
+      "category": "Inference",
+      "scopes": [
+        "execute:completions"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "system",
+                    "developer",
+                    "user",
+                    "assistant",
+                    "tool"
+                  ]
+                },
+                "content": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "role",
+                "content"
+              ]
+            },
+            "minItems": 1
+          },
+          "combo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "budget": {
+            "type": "number",
+            "minimum": 0
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "coding",
+              "review",
+              "planning",
+              "analysis"
+            ]
+          },
+          "stream": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "messages"
+        ],
+        "description": "MCP returns one final result even when stream=true; upstream chunks may be consumed internally. All effective combo and resolved-model targets remain subject to key policy.",
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "tokens": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "completion": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "prompt",
+                  "completion"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "content",
+              "model",
+              "tokens"
+            ]
+          },
+          "routing": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "combo": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fallbacksTriggered": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cost": {
+                "type": "number",
+                "minimum": 0
+              },
+              "latencyMs": {
+                "type": "number",
+                "minimum": 0
+              },
+              "routingExplanation": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "combo",
+              "fallbacksTriggered",
+              "cost",
+              "latencyMs",
+              "routingExplanation"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "response",
+          "routing"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "KEY_POLICY_DENIED",
+          "httpStatus": 403,
+          "meaning": "Requested combo or effective resolved/fallback model is not allowed; no provider dispatch."
+        },
+        {
+          "code": "QUOTA_EXCEEDED",
+          "httpStatus": 429,
+          "meaning": "Authoritative quota or rate limit exhausted."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_cost_report",
+      "category": "Analytics",
+      "scopes": [
+        "read:usage"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "session",
+              "day",
+              "week",
+              "month"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "totalCost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "requestCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tokensIn": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tokensOut": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "byProvider": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "cost": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "requests": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "cost",
+                "requests"
+              ]
+            }
+          },
+          "byModel": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "cost": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "requests": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "model",
+                "cost",
+                "requests"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "period",
+          "totalCost",
+          "requestCount",
+          "tokensIn",
+          "tokensOut",
+          "byProvider",
+          "byModel"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_list_models_catalog",
+      "category": "Models",
+      "scopes": [
+        "read:models"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "capability": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "embedding",
+              "image",
+              "audio",
+              "video",
+              "rerank",
+              "moderation"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "models",
+              "summary"
+            ],
+            "default": "models"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
+          },
+          "cursor": {
+            "type": "string",
+            "pattern": "^v1\\.[A-Za-z0-9_-]+$",
+            "maxLength": 2048
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "available",
+                    "degraded",
+                    "unavailable"
+                  ]
+                },
+                "context_length": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pricing": {
+                  "type": "object",
+                  "properties": {
+                    "inputPerMillion": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "outputPerMillion": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "inputPerMillion",
+                    "outputPerMillion"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "provider",
+                "capabilities",
+                "status"
+              ]
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "models",
+              "summary"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "count"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "models",
+          "mode",
+          "total",
+          "returned",
+          "limit",
+          "nextCursor"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_simulate_route",
+      "category": "Routing",
+      "scopes": [
+        "read:health",
+        "read:combos"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "promptTokenEstimate": {
+            "type": "number",
+            "minimum": 0
+          },
+          "combo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "promptTokenEstimate"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "combo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimatedCost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "executed": {
+            "const": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "model",
+          "combo",
+          "estimatedCost",
+          "explanation",
+          "executed"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_set_budget_guard",
+      "category": "Quota / Budget",
+      "scopes": [
+        "write:budget"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "maxCost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "degrade",
+              "block",
+              "alert"
+            ]
+          },
+          "degradeToTier": {
+            "type": "string",
+            "enum": [
+              "cheap",
+              "free"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "maxCost",
+          "action"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "maxCost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "degrade",
+              "block",
+              "alert"
+            ]
+          },
+          "degradeToTier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cheap",
+                  "free"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "maxCost",
+          "action",
+          "degradeToTier"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_set_routing_strategy",
+      "category": "Combos",
+      "scopes": [
+        "write:combos"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "priority",
+              "weighted",
+              "round-robin",
+              "context-relay",
+              "fill-first",
+              "p2c",
+              "random",
+              "least-used",
+              "cost-optimized",
+              "reset-aware",
+              "reset-window",
+              "expiry-first",
+              "headroom",
+              "quota-weighted",
+              "strict-random",
+              "auto",
+              "lkgp",
+              "context-optimized",
+              "cache-optimized",
+              "fusion",
+              "pipeline",
+              "jev"
+            ]
+          },
+          "autoRoutingStrategy": {
+            "type": "string",
+            "enum": [
+              "rules",
+              "score",
+              "cost",
+              "eco",
+              "latency",
+              "fast",
+              "sla-aware",
+              "sla",
+              "lkgp",
+              "nadir",
+              "decision"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comboId",
+          "strategy"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "priority",
+              "weighted",
+              "round-robin",
+              "context-relay",
+              "fill-first",
+              "p2c",
+              "random",
+              "least-used",
+              "cost-optimized",
+              "reset-aware",
+              "reset-window",
+              "expiry-first",
+              "headroom",
+              "quota-weighted",
+              "strict-random",
+              "auto",
+              "lkgp",
+              "context-optimized",
+              "cache-optimized",
+              "fusion",
+              "pipeline",
+              "jev"
+            ]
+          },
+          "autoRoutingStrategy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "rules",
+                  "score",
+                  "cost",
+                  "eco",
+                  "latency",
+                  "fast",
+                  "sla-aware",
+                  "sla",
+                  "lkgp",
+                  "nadir",
+                  "decision"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comboId",
+          "strategy",
+          "autoRoutingStrategy"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_set_resilience_profile",
+      "category": "Resilience",
+      "scopes": [
+        "write:resilience"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "enum": [
+              "aggressive",
+              "balanced",
+              "conservative"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "profile"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "enum": [
+              "aggressive",
+              "balanced",
+              "conservative"
+            ]
+          },
+          "updated": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "profile",
+          "updated"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_test_combo",
+      "category": "Combos",
+      "scopes": [
+        "execute:completions",
+        "read:combos"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "testPrompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comboId",
+          "testPrompt"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "latencyMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "response": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "comboId",
+          "success",
+          "latencyMs",
+          "model",
+          "response"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "KEY_POLICY_DENIED",
+          "httpStatus": 403,
+          "meaning": "Requested combo or effective resolved/fallback model is not allowed; no provider dispatch."
+        },
+        {
+          "code": "QUOTA_EXCEEDED",
+          "httpStatus": 429,
+          "meaning": "Authoritative quota or rate limit exhausted."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_get_provider_metrics",
+      "category": "Metrics / Health",
+      "scopes": [
+        "read:health"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "provider"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "metrics": {
+            "type": "object",
+            "properties": {
+              "requests": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "errors": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "avgLatencyMs": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "avgTtftMs": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tokensIn": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tokensOut": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "requests",
+              "errors",
+              "avgLatencyMs",
+              "avgTtftMs",
+              "tokensIn",
+              "tokensOut"
+            ]
+          },
+          "circuitBreaker": {
+            "type": "string",
+            "enum": [
+              "CLOSED",
+              "OPEN",
+              "HALF_OPEN"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "metrics",
+          "circuitBreaker"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_best_combo_for_task",
+      "category": "Combos",
+      "scopes": [
+        "read:combos",
+        "read:health"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "taskType": {
+            "type": "string",
+            "enum": [
+              "coding",
+              "review",
+              "planning",
+              "analysis",
+              "debugging",
+              "documentation"
+            ]
+          },
+          "budgetConstraint": {
+            "type": "number",
+            "minimum": 0
+          },
+          "latencyConstraint": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "taskType"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "recommendedCombo": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "reason"
+            ]
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "name": {
+                  "type": "string"
+                },
+                "tradeoff": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "tradeoff"
+              ]
+            }
+          },
+          "freeAlternative": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "recommendedCombo",
+          "alternatives",
+          "freeAlternative"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_explain_route",
+      "category": "Routing / Logs",
+      "scopes": [
+        "read:health",
+        "read:usage"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "requestId"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "decision": {
+            "type": "object",
+            "properties": {
+              "comboUsed": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "providerSelected": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "modelUsed": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "reason": {
+                "type": "string"
+              },
+              "fallbacksTriggered": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "provider",
+                    "reason"
+                  ]
+                }
+              },
+              "costActual": {
+                "type": "number",
+                "minimum": 0
+              },
+              "latencyActual": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "comboUsed",
+              "providerSelected",
+              "modelUsed",
+              "reason",
+              "fallbacksTriggered",
+              "costActual",
+              "latencyActual"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "decision"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_pick_fastest_model",
+      "category": "Routing / Telemetry",
+      "scopes": [
+        "read:combos",
+        "read:health",
+        "read:usage"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "includeUnhealthy": {
+            "type": "boolean"
+          },
+          "weights": {
+            "type": "object",
+            "properties": {
+              "ttft": {
+                "type": "number",
+                "minimum": 0
+              },
+              "tps": {
+                "type": "number",
+                "minimum": 0
+              },
+              "e2e": {
+                "type": "number",
+                "minimum": 0
+              },
+              "p95": {
+                "type": "number",
+                "minimum": 0
+              },
+              "health": {
+                "type": "number",
+                "minimum": 0
+              },
+              "reliability": {
+                "type": "number",
+                "minimum": 0
+              },
+              "stability": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "applyToCombo": {
+            "type": "boolean",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "applyToCombo": {
+                  "const": true
+                }
+              },
+              "required": [
+                "applyToCombo"
+              ]
+            },
+            "then": {
+              "required": [
+                "comboId"
+              ]
+            }
+          }
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "fastest": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "model": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "score": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "provider",
+                  "model",
+                  "score",
+                  "reason"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ranked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "model": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "metrics": {
+                  "type": "object",
+                  "properties": {
+                    "requests": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "errors": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "avgLatencyMs": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "avgTtftMs": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tokensIn": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tokensOut": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "requests",
+                    "errors",
+                    "avgLatencyMs",
+                    "avgTtftMs",
+                    "tokensIn",
+                    "tokensOut"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "model",
+                "score",
+                "reason",
+                "metrics"
+              ]
+            }
+          },
+          "weights": {
+            "type": "object",
+            "properties": {
+              "ttft": {
+                "type": "number",
+                "minimum": 0
+              },
+              "tps": {
+                "type": "number",
+                "minimum": 0
+              },
+              "e2e": {
+                "type": "number",
+                "minimum": 0
+              },
+              "p95": {
+                "type": "number",
+                "minimum": 0
+              },
+              "health": {
+                "type": "number",
+                "minimum": 0
+              },
+              "reliability": {
+                "type": "number",
+                "minimum": 0
+              },
+              "stability": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          },
+          "appliedToCombo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "fastest",
+          "ranked",
+          "weights",
+          "appliedToCombo"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ],
+      "conditionalScopes": [
+        {
+          "when": {
+            "applyToCombo": true
+          },
+          "scopes": [
+            "write:combos"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "omniroute_get_session_snapshot",
+      "category": "Analytics",
+      "scopes": [
+        "read:usage"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "requests": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tokensIn": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tokensOut": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "requests",
+          "tokensIn",
+          "tokensOut",
+          "cost",
+          "startedAt"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_cache_stats",
+      "category": "Cache",
+      "scopes": [
+        "read:cache"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "exactHits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "semanticHits": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "misses": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "exactHits",
+          "semanticHits",
+          "misses",
+          "entries",
+          "bytes",
+          "available"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_cache_flush",
+      "category": "Cache",
+      "scopes": [
+        "write:cache"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "signature": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "signature",
+              "model",
+              "tenant"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "removed",
+          "scope"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_compression_status",
+      "category": "Compression",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "profile": {
+                "type": "string",
+                "enum": [
+                  "OFF",
+                  "Adaptive Safe",
+                  "Balanced",
+                  "Aggressive",
+                  "Max"
+                ],
+                "default": "Adaptive Safe"
+              },
+              "engine": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+              },
+              "neuralEnabled": {
+                "type": "boolean",
+                "default": false
+              },
+              "preserveSystemPrompt": {
+                "const": true
+              },
+              "preserveFrozenPrefix": {
+                "const": true
+              },
+              "recovery": {
+                "type": "object",
+                "properties": {
+                  "available": {
+                    "type": "boolean"
+                  },
+                  "valkeyState": {
+                    "type": "string",
+                    "enum": [
+                      "healthy",
+                      "degraded",
+                      "unavailable"
+                    ]
+                  },
+                  "garageS3": {
+                    "type": "string",
+                    "enum": [
+                      "healthy",
+                      "degraded",
+                      "unavailable"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "available",
+                  "valkeyState",
+                  "garageS3"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "profile",
+              "engine",
+              "neuralEnabled",
+              "preserveSystemPrompt",
+              "preserveFrozenPrefix",
+              "recovery"
+            ]
+          },
+          "requestsCompressed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytesSaved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tokensSaved": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validationFallbacks": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "settings",
+          "requestsCompressed",
+          "bytesSaved",
+          "tokensSaved",
+          "validationFallbacks"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_compression_configure",
+      "category": "Compression",
+      "scopes": [
+        "write:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "Adaptive Safe",
+              "Balanced",
+              "Aggressive",
+              "Max"
+            ]
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "off",
+              "lite",
+              "standard",
+              "aggressive",
+              "ultra",
+              "rtk",
+              "codex-responses",
+              "stacked",
+              "omniglyph"
+            ]
+          },
+          "autoTriggerMode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "lite",
+              "standard",
+              "aggressive",
+              "ultra",
+              "rtk",
+              "codex-responses",
+              "stacked",
+              "omniglyph"
+            ]
+          },
+          "maxTokens": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "targetRatio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "preserveSystemPrompt": {
+            "const": true
+          },
+          "mcpDescriptionCompressionEnabled": {
+            "type": "boolean"
+          },
+          "neuralEnabled": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "Policy input only. Lossy enablement requires healthy Valkey-State plus Garage S3. Neural engines require explicit opt-in and separate qualification. Protected prompt/prefix policy cannot be disabled.",
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "profile": {
+                "type": "string",
+                "enum": [
+                  "OFF",
+                  "Adaptive Safe",
+                  "Balanced",
+                  "Aggressive",
+                  "Max"
+                ],
+                "default": "Adaptive Safe"
+              },
+              "engine": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+              },
+              "neuralEnabled": {
+                "type": "boolean",
+                "default": false
+              },
+              "preserveSystemPrompt": {
+                "const": true
+              },
+              "preserveFrozenPrefix": {
+                "const": true
+              },
+              "recovery": {
+                "type": "object",
+                "properties": {
+                  "available": {
+                    "type": "boolean"
+                  },
+                  "valkeyState": {
+                    "type": "string",
+                    "enum": [
+                      "healthy",
+                      "degraded",
+                      "unavailable"
+                    ]
+                  },
+                  "garageS3": {
+                    "type": "string",
+                    "enum": [
+                      "healthy",
+                      "degraded",
+                      "unavailable"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "available",
+                  "valkeyState",
+                  "garageS3"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "profile",
+              "engine",
+              "neuralEnabled",
+              "preserveSystemPrompt",
+              "preserveFrozenPrefix",
+              "recovery"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "success",
+          "settings"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_set_compression_engine",
+      "category": "Compression",
+      "scopes": [
+        "write:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "engine": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+          },
+          "cavemanIntensity": {
+            "type": "string",
+            "enum": [
+              "lite",
+              "full",
+              "ultra"
+            ]
+          },
+          "rtkIntensity": {
+            "type": "string",
+            "enum": [
+              "minimal",
+              "standard",
+              "aggressive"
+            ]
+          },
+          "outputMode": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "const": true
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "profile": {
+                "type": "string",
+                "enum": [
+                  "OFF",
+                  "Adaptive Safe",
+                  "Balanced",
+                  "Aggressive",
+                  "Max"
+                ],
+                "default": "Adaptive Safe"
+              },
+              "engine": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+              },
+              "neuralEnabled": {
+                "type": "boolean",
+                "default": false
+              },
+              "preserveSystemPrompt": {
+                "const": true
+              },
+              "preserveFrozenPrefix": {
+                "const": true
+              },
+              "recovery": {
+                "type": "object",
+                "properties": {
+                  "available": {
+                    "type": "boolean"
+                  },
+                  "valkeyState": {
+                    "type": "string",
+                    "enum": [
+                      "healthy",
+                      "degraded",
+                      "unavailable"
+                    ]
+                  },
+                  "garageS3": {
+                    "type": "string",
+                    "enum": [
+                      "healthy",
+                      "degraded",
+                      "unavailable"
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "available",
+                  "valkeyState",
+                  "garageS3"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "profile",
+              "engine",
+              "neuralEnabled",
+              "preserveSystemPrompt",
+              "preserveFrozenPrefix",
+              "recovery"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "PASSTHROUGH_UNSUPPORTED",
+              "PASSTHROUGH_ERROR",
+              "SKIPPED_POLICY"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "success",
+          "settings",
+          "outcome"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        },
+        {
+          "code": "FAIL_OPEN_PASSTHROUGH",
+          "httpStatus": 200,
+          "meaning": "Optional transform unsupported, unavailable, unqualified or unsafe: original unchanged, explicit PASSTHROUGH_UNSUPPORTED/PASSTHROUGH_ERROR/SKIPPED_POLICY outcome; not a tool execution failure."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_list_compression_combos",
+      "category": "Compression",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "combos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "name": {
+                  "type": "string"
+                },
+                "candidates": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+                  }
+                },
+                "selection": {
+                  "const": "one_per_block"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "candidates",
+                "selection"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "combos"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_compression_combo_stats",
+      "category": "Compression",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "comboId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "since": {
+            "type": "string",
+            "enum": [
+              "24h",
+              "7d",
+              "30d",
+              "all"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "combos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "comboId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "requests": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "bytesSaved": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tokensSaved": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fallbacks": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "comboId",
+                "requests",
+                "bytesSaved",
+                "tokensSaved",
+                "fallbacks"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "combos"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_ccr_retrieve",
+      "category": "Compression (CCR)",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "head",
+              "tail",
+              "lines",
+              "grep",
+              "stats"
+            ],
+            "default": "full"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 512
+          },
+          "unique": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "hash"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "lines"
+                }
+              },
+              "required": [
+                "mode"
+              ]
+            },
+            "then": {
+              "required": [
+                "start",
+                "end"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "mode": {
+                  "const": "grep"
+                }
+              },
+              "required": [
+                "mode"
+              ]
+            },
+            "then": {
+              "required": [
+                "pattern"
+              ]
+            }
+          }
+        ],
+        "description": "Server derives tenant and session from authenticated context. end >= start. Pattern matching uses bounded safe evaluation, never unbounded backtracking.",
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "const": true
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "content": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "full",
+              "head",
+              "tail",
+              "lines",
+              "grep",
+              "stats"
+            ]
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tooLargeForFull": {
+            "type": "boolean"
+          },
+          "suggestedModes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "head",
+                "tail",
+                "lines",
+                "grep",
+                "stats"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "found",
+          "hash",
+          "mode",
+          "bytes",
+          "lines",
+          "expiresAt"
+        ],
+        "description": "Maximum 256 KiB UTF-8 content per reply; full above the cap returns metadata, tooLargeForFull=true and suggestedModes, never a silently truncated original. stats omits content. Retrieval validates full SHA-256 and tenant/session ownership behind the legacy 24-hex lookup ID.",
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_ccr_stats",
+      "category": "Compression (CCR)",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "retrievals": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recovery": {
+            "type": "object",
+            "properties": {
+              "available": {
+                "type": "boolean"
+              },
+              "valkeyState": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "degraded",
+                  "unavailable"
+                ]
+              },
+              "garageS3": {
+                "type": "string",
+                "enum": [
+                  "healthy",
+                  "degraded",
+                  "unavailable"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "available",
+              "valkeyState",
+              "garageS3"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "entries",
+          "bytes",
+          "retrievals",
+          "recovery"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_list_compression_engines",
+      "category": "Compression (Fork)",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "engines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+                },
+                "owner": {
+                  "type": "string",
+                  "enum": [
+                    "go",
+                    "rust",
+                    "unsupported"
+                  ]
+                },
+                "implementation": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "qualified": {
+                  "type": "boolean"
+                },
+                "lossy": {
+                  "type": "boolean"
+                },
+                "neural": {
+                  "type": "boolean"
+                },
+                "config": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "configSchema": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "supportedPresets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "owner",
+                "implementation",
+                "enabled",
+                "qualified",
+                "lossy",
+                "neural",
+                "config",
+                "configSchema",
+                "supportedPresets"
+              ],
+              "description": "caveman implementation is native Go trim2, never OmniRoute legacy Caveman rules. enabled does not imply qualified or healthy."
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "engines"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_get_compression_engine",
+      "category": "Compression (Fork)",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "engineId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "engineId"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+          },
+          "owner": {
+            "type": "string",
+            "enum": [
+              "go",
+              "rust",
+              "unsupported"
+            ]
+          },
+          "implementation": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "qualified": {
+            "type": "boolean"
+          },
+          "lossy": {
+            "type": "boolean"
+          },
+          "neural": {
+            "type": "boolean"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "configSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "supportedPresets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "owner",
+          "implementation",
+          "enabled",
+          "qualified",
+          "lossy",
+          "neural",
+          "config",
+          "configSchema",
+          "supportedPresets"
+        ],
+        "description": "caveman implementation is native Go trim2, never OmniRoute legacy Caveman rules. enabled does not imply qualified or healthy.",
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_update_compression_engine",
+      "category": "Compression (Fork)",
+      "scopes": [
+        "write:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "engineId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "engineId"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "enabled"
+            ]
+          },
+          {
+            "required": [
+              "config"
+            ]
+          }
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+          },
+          "owner": {
+            "type": "string",
+            "enum": [
+              "go",
+              "rust",
+              "unsupported"
+            ]
+          },
+          "implementation": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "qualified": {
+            "type": "boolean"
+          },
+          "lossy": {
+            "type": "boolean"
+          },
+          "neural": {
+            "type": "boolean"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "configSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "supportedPresets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "owner",
+          "implementation",
+          "enabled",
+          "qualified",
+          "lossy",
+          "neural",
+          "config",
+          "configSchema",
+          "supportedPresets"
+        ],
+        "description": "caveman implementation is native Go trim2, never OmniRoute legacy Caveman rules. enabled does not imply qualified or healthy.",
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_list_compression_rules",
+      "category": "Compression (Fork)",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "intensity": {
+            "type": "string",
+            "enum": [
+              "lite",
+              "full",
+              "ultra"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "engine": {
+            "const": "caveman"
+          },
+          "implementation": {
+            "const": "native-go-trim2"
+          },
+          "legacyRulesSupported": {
+            "const": false
+          },
+          "rules": {
+            "type": "array",
+            "items": false,
+            "maxItems": 0
+          },
+          "outcome": {
+            "const": "PASSTHROUGH_UNSUPPORTED"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "engine",
+          "implementation",
+          "legacyRulesSupported",
+          "rules",
+          "outcome"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_list_compression_language_packs",
+      "category": "Compression (Fork)",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "engine": {
+            "const": "caveman"
+          },
+          "implementation": {
+            "const": "native-go-trim2"
+          },
+          "legacyPacksSupported": {
+            "const": false
+          },
+          "packs": {
+            "type": "array",
+            "items": false,
+            "maxItems": 0
+          },
+          "outcome": {
+            "const": "PASSTHROUGH_UNSUPPORTED"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "engine",
+          "implementation",
+          "legacyPacksSupported",
+          "packs",
+          "outcome"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_compression_preview",
+      "category": "Compression (Fork)",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500000
+          },
+          "engineId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+          },
+          "pipeline": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+            },
+            "minItems": 1,
+            "maxItems": 16,
+            "uniqueItems": true
+          },
+          "intensity": {
+            "type": "string",
+            "enum": [
+              "lite",
+              "full",
+              "ultra"
+            ]
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "Adaptive Safe",
+              "Balanced",
+              "Aggressive",
+              "Max"
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "system_prompt",
+              "developer_prompt",
+              "user_prompt",
+              "active_source_code",
+              "reference_code",
+              "git_diff",
+              "stack_trace",
+              "terminal_output",
+              "repeated_logs",
+              "tabular_data",
+              "json_tool_result",
+              "tool_definition",
+              "tool_arguments",
+              "duplicate_content",
+              "reasoning_signature",
+              "frozen_prefix",
+              "recovery_response"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "description": "Preview candidates independently from the original text. pipeline is a candidate list, never sequential recompression. Unknown presets do not map legacy Caveman intensity to trim2 presets.",
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "originalText": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "engineId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "PASSTHROUGH_UNSUPPORTED",
+              "PASSTHROUGH_ERROR",
+              "SKIPPED_POLICY"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "none",
+              "off",
+              "unsupported",
+              "recovery_unavailable",
+              "validation_failed",
+              "engine_error",
+              "protected_content",
+              "unqualified",
+              "no_benefit"
+            ]
+          },
+          "bytesBefore": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bytesAfter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tokensBefore": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tokensAfter": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recoveryReference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "originalText",
+          "text",
+          "engineId",
+          "outcome",
+          "reason",
+          "bytesBefore",
+          "bytesAfter",
+          "tokensBefore",
+          "tokensAfter",
+          "recoveryReference"
+        ],
+        "description": "Non-APPLIED results preserve exact original text and bytes. Null token counts mean unmeasured, never fabricated savings. Recovered originals must not be recompressed.",
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        },
+        {
+          "code": "FAIL_OPEN_PASSTHROUGH",
+          "httpStatus": 200,
+          "meaning": "Optional transform unsupported, unavailable, unqualified or unsafe: original unchanged, explicit PASSTHROUGH_UNSUPPORTED/PASSTHROUGH_ERROR/SKIPPED_POLICY outcome; not a tool execution failure."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_compression_compare",
+      "category": "Compression (Fork)",
+      "scopes": [
+        "read:compression"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500000
+          },
+          "engineIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+            },
+            "minItems": 1,
+            "maxItems": 16,
+            "uniqueItems": true
+          },
+          "profile": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "Adaptive Safe",
+              "Balanced",
+              "Aggressive",
+              "Max"
+            ]
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "system_prompt",
+              "developer_prompt",
+              "user_prompt",
+              "active_source_code",
+              "reference_code",
+              "git_diff",
+              "stack_trace",
+              "terminal_output",
+              "repeated_logs",
+              "tabular_data",
+              "json_tool_result",
+              "tool_definition",
+              "tool_arguments",
+              "duplicate_content",
+              "reasoning_signature",
+              "frozen_prefix",
+              "recovery_response"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "originalText": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "engineId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "description": "Go dispatches caveman to native trim2 only; Rust owns lite, tool-schema, session-dedup, headroom and rtk when qualified. Other IDs pass through unsupported at execution."
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "APPLIED",
+                    "PASSTHROUGH_UNSUPPORTED",
+                    "PASSTHROUGH_ERROR",
+                    "SKIPPED_POLICY"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "off",
+                    "unsupported",
+                    "recovery_unavailable",
+                    "validation_failed",
+                    "engine_error",
+                    "protected_content",
+                    "unqualified",
+                    "no_benefit"
+                  ]
+                },
+                "bytesBefore": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "bytesAfter": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "tokensBefore": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tokensAfter": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "recoveryReference": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "originalText",
+                "text",
+                "engineId",
+                "outcome",
+                "reason",
+                "bytesBefore",
+                "bytesAfter",
+                "tokensBefore",
+                "tokensAfter",
+                "recoveryReference"
+              ],
+              "description": "Non-APPLIED results preserve exact original text and bytes. Null token counts mean unmeasured, never fabricated savings. Recovered originals must not be recompressed."
+            }
+          },
+          "baselineBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "baselineTokens": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "results",
+          "baselineBytes",
+          "baselineTokens"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        },
+        {
+          "code": "RECOVERY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Reject lossy enablement or retrieval when required Valkey-State/Garage S3 recovery is unavailable; inference instead preserves original payload."
+        },
+        {
+          "code": "FAIL_OPEN_PASSTHROUGH",
+          "httpStatus": 200,
+          "meaning": "Optional transform unsupported, unavailable, unqualified or unsafe: original unchanged, explicit PASSTHROUGH_UNSUPPORTED/PASSTHROUGH_ERROR/SKIPPED_POLICY outcome; not a tool execution failure."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_agent_skills_list",
+      "category": "Agent Skills Catalog",
+      "scopes": [
+        "read:catalog"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "api",
+              "cli",
+              "config"
+            ]
+          },
+          "area": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "name": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "api",
+                    "cli",
+                    "config"
+                  ]
+                },
+                "area": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "category",
+                "area",
+                "description"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "skills"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_agent_skills_get",
+      "category": "Agent Skills Catalog",
+      "scopes": [
+        "read:catalog"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "name": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "api",
+                  "cli",
+                  "config"
+                ]
+              },
+              "area": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "category",
+              "area",
+              "description"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "skill",
+          "content"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "omniroute_agent_skills_coverage",
+      "category": "Agent Skills Catalog",
+      "scopes": [
+        "read:catalog"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "byCategory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "api",
+                    "cli",
+                    "config"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "category",
+                "count"
+              ]
+            }
+          },
+          "uncoveredAreas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "byCategory",
+          "uncoveredAreas"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "obsidian_check_status",
+      "category": "Obsidian (REST)",
+      "scopes": [
+        "read:obsidian"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "reachable": {
+            "type": "boolean"
+          },
+          "authenticated": {
+            "type": "boolean"
+          },
+          "vault": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "reachable",
+          "authenticated",
+          "vault"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "obsidian_search_simple",
+      "category": "Obsidian (REST)",
+      "scopes": [
+        "read:obsidian"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "contextLength": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 500,
+            "default": 100
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*\\u0000).*$",
+                  "description": "Vault-relative path only; reject dot-dot, absolute paths, backslashes, NUL and symlink escapes after decoding. Never accepts a server URL."
+                },
+                "snippets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "snippets"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "matches"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "obsidian_read_note",
+      "category": "Obsidian (REST)",
+      "scopes": [
+        "read:obsidian"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*\\u0000).*$",
+            "description": "Vault-relative path only; reject dot-dot, absolute paths, backslashes, NUL and symlink escapes after decoding. Never accepts a server URL.",
+            "minLength": 1
+          },
+          "targetType": {
+            "type": "string",
+            "enum": [
+              "heading",
+              "block",
+              "frontmatter"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "path"
+        ],
+        "dependentRequired": {
+          "targetType": [
+            "target"
+          ],
+          "target": [
+            "targetType"
+          ]
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*\\u0000).*$",
+            "description": "Vault-relative path only; reject dot-dot, absolute paths, backslashes, NUL and symlink escapes after decoding. Never accepts a server URL."
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "content"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "obsidian_list_vault",
+      "category": "Obsidian (REST)",
+      "scopes": [
+        "read:obsidian"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*\\u0000).*$",
+            "description": "Vault-relative path only; reject dot-dot, absolute paths, backslashes, NUL and symlink escapes after decoding. Never accepts a server URL.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "maxLength": 2048,
+                  "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*\\u0000).*$",
+                  "description": "Vault-relative path only; reject dot-dot, absolute paths, backslashes, NUL and symlink escapes after decoding. Never accepts a server URL."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "file",
+                    "directory"
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "type"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "entries"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    },
+    {
+      "name": "obsidian_get_active_file",
+      "category": "Obsidian (REST)",
+      "scopes": [
+        "read:obsidian"
+      ],
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false,
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "responseSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)(?!.*\\u0000).*$",
+                    "description": "Vault-relative path only; reject dot-dot, absolute paths, backslashes, NUL and symlink escapes after decoding. Never accepts a server URL."
+                  },
+                  "content": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "content"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "file"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "errorSemantics": [
+        {
+          "code": "UNAUTHORIZED",
+          "httpStatus": 401,
+          "meaning": "Missing, invalid, expired or deactivated credential; do not execute."
+        },
+        {
+          "code": "FORBIDDEN_SCOPE",
+          "httpStatus": 403,
+          "meaning": "Caller lacks any required scope; deny before dispatch."
+        },
+        {
+          "code": "INVALID_ARGUMENT",
+          "httpStatus": 400,
+          "meaning": "Request schema or semantic validation failed; no side effect."
+        },
+        {
+          "code": "NOT_FOUND",
+          "httpStatus": 404,
+          "meaning": "Resource absent, expired or outside caller tenant/session; no existence disclosure."
+        },
+        {
+          "code": "AUTH_STATE_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Valkey-State unavailable and PostgreSQL cannot verify current policy; deny."
+        },
+        {
+          "code": "DEPENDENCY_UNAVAILABLE",
+          "httpStatus": 503,
+          "meaning": "Required non-optional dependency unavailable; never return fabricated data."
+        }
+      ]
+    }
+  ]
+}
