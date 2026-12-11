@@ -139,6 +139,24 @@ services:
       start_period: 5s
     restart: unless-stopped
 
+  # Next.js dashboard UI (reused OmniRoute UI, proxies /api/* and /v1/* to gateway)
+  ui:
+    build:
+      context: ../ui
+      dockerfile: ../deploy/Dockerfile.ui
+    image: zroute-ui:local
+    container_name: zroute-dev-ui
+    environment:
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      ZROUTE_GATEWAY_URL: "http://gateway:20128"
+    ports:
+      - "127.0.0.1:${ZROUTE_UI_PORT:-3000}:3000"
+    depends_on:
+      gateway:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   zroute_pg_data:
   zroute_valkey_state:

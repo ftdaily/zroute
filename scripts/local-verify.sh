@@ -16,9 +16,10 @@ source "$ENV_FILE"
 set +a
 
 BASE_URL="http://127.0.0.1:${ZROUTE_PORT:-20128}"
+UI_URL="http://127.0.0.1:${ZROUTE_UI_PORT:-3000}"
 ADMIN_TOKEN="${ZROUTE_ADMIN_TOKEN:?ZROUTE_ADMIN_TOKEN required}"
 
-python3 - "$ROOT_DIR" "$BASE_URL" "$ADMIN_TOKEN" <<'PY'
+python3 - "$ROOT_DIR" "$BASE_URL" "$UI_URL" "$ADMIN_TOKEN" <<'PY'
 import json
 import os
 import subprocess
@@ -28,7 +29,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-root_dir, base_url, admin_token = sys.argv[1], sys.argv[2], sys.argv[3]
+root_dir, base_url, ui_url, admin_token = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 
 def http_json(method, url, body=None, headers=None):
     hdrs = dict(headers or {})
@@ -200,6 +201,51 @@ try:
         rec_ref = hdrs_bal.get("X-Zroute-Recovery-Ref") or hdrs_bal.get("X-ZRoute-Recovery-Ref")
         assert status == 200 and out_bal == "APPLIED" and rec_ref, f"expected APPLIED+ref, got {out_bal} ref={rec_ref}"
         print(f"[PASS] 4. Caveman Adaptive Safe={out_safe} vs Balanced={out_bal} (recovery_ref={rec_ref})")
+
+        # 6) UI page / & /login + admin auth check via UI rewrite
+        status, _, _ = http_json("GET", f"{ui_url}/")
+        assert status == 200, f"UI / failed: {status}"
+        status, _, _ = http_json("GET", f"{ui_url}/login")
+        assert status == 200, f"UI /login failed: {status}"
+        status, _, _ = http_json("GET", f"{ui_url}/api/keys", headers=admin_hdr)
+        assert status == 200, f"UI /api/keys admin auth failed: {status}"
+        print("[PASS] 6. UI / + /login + admin /api/keys -> 200 OK")
+
+        # 7) UI Playground chat via Next.js rewrite (/v1/chat/completions)
+        status, _, raw = http_json(
+            "POST",
+            f"{ui_url}/v1/chat/completions",
+            {"model": "openai/gpt-4o", "messages": [{"role": "user", "content": "Reply with mock-ok."}]},
+            inf_hdr,
+        )
+        ui_chat = json.loads(raw)
+        assert status == 200 and ui_chat["choices"][0]["message"]["content"] == "mock-ok"
+        print("[PASS] 7. UI Playground /v1/chat/completions -> 200 OK (mock-ok)")
+
+        # 8) UI MCP tools/call via Next.js rewrite (/api/mcp/stream)
+        status, _, raw = http_json(
+            "POST",
+            f"{ui_url}/api/mcp/stream",
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "omniroute_compression_status", "arguments": {}}},
+            {**mcp_hdr, "Mcp-Session-Id": mcp_sid},
+        )
+        assert status == 200
+        mcp_text = raw.decode("utf-8")
+        if "data: " in mcp_text:
+            for line in mcp_text.splitlines():
+                if line.startswith("data: "):
+                    mcp_text = line[6:]
+                    break
+        mcp_res = json.loads(mcp_text)
+        assert "result" in mcp_res and not mcp_res.get("error"), f"UI MCP tools/call failed: {mcp_res}"
+        print("[PASS] 8. UI MCP tools/call (omniroute_compression_status) -> 200 OK")
+
+        # 9) UI Logs page & call-logs API via UI rewrite
+        status, _, _ = http_json("GET", f"{ui_url}/dashboard/logs")
+        assert status == 200, f"UI /dashboard/logs failed: {status}"
+        status, _, _ = http_json("GET", f"{ui_url}/api/usage/call-logs?source=hot&limit=10", headers=admin_hdr)
+        assert status == 200, f"UI /api/usage/call-logs failed: {status}"
+        print("[PASS] 9. UI /dashboard/logs + /api/usage/call-logs -> 200 OK")
     finally:
         http_json("DELETE", f"{base_url}/api/providers/{conn_id}", headers=admin_hdr)
 finally:

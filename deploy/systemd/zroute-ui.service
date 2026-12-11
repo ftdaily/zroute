@@ -1,0 +1,19 @@
+# Local-only systemd unit template for ZRoute Next.js UI (not yet executed outside local).
+[Unit]
+Description=ZRoute Dashboard UI (Next.js standalone)
+After=network.target zroute-gateway.socket
+Requires=zroute-gateway.socket
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/zroute/ui/.next/standalone
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+Environment=ZROUTE_GATEWAY_URL=http://127.0.0.1:20128
+ExecStart=/usr/bin/node /opt/zroute/ui/.next/standalone/server.js
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

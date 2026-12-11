@@ -91,13 +91,30 @@ fi
 "${COMPOSE[@]}" exec -T gateway /zroute --dataplane-check
 
 echo "[setup] Waiting for gateway /api/health == 200..."
+GATEWAY_OK=0
 for i in $(seq 1 30); do
   if "${COMPOSE[@]}" exec -T gateway /zroute --healthcheck >/dev/null 2>&1; then
-    echo "[setup] PASS: ZRoute local stack is healthy."
+    GATEWAY_OK=1
+    break
+  fi
+  sleep 1
+done
+
+if [ "$GATEWAY_OK" != "1" ]; then
+  echo "[setup] ERROR: gateway /api/health did not become healthy in 30s" >&2
+  exit 1
+fi
+
+UI_PORT="$(grep -E '^ZROUTE_UI_PORT=' "$ENV_FILE" | cut -d'=' -f2- || echo 3000)"
+UI_PORT="${UI_PORT:-3000}"
+echo "[setup] Waiting for UI http://127.0.0.1:${UI_PORT}/login == 200..."
+for i in $(seq 1 30); do
+  if [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${UI_PORT}/login" || true)" = "200" ]; then
+    echo "[setup] PASS: ZRoute local stack (gateway + ui) is healthy."
     exit 0
   fi
   sleep 1
 done
 
-echo "[setup] ERROR: gateway /api/health did not become healthy in 30s" >&2
+echo "[setup] ERROR: UI /login did not become healthy in 30s" >&2
 exit 1

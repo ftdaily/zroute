@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zroute-ui
+  labels:
+    app: zroute-ui
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zroute-ui
+  template:
+    metadata:
+      labels:
+        app: zroute-ui
+    spec:
+      containers:
+        - name: ui
+          image: zroute-ui:local
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: PORT
+              value: "3000"
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: ZROUTE_GATEWAY_URL
+              value: "http://zroute-gateway:20128"
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

@@ -8,3 +8,5 @@ resources:
   - pvc.yaml
   - deployment.yaml
   - service.yaml
+  - ui-deployment.yaml
+  - ui-service.yaml
